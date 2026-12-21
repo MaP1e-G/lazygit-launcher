@@ -1,0 +1,641 @@
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using LazygitLauncher.Core.Models;
+using LazygitLauncher.Core.Services;
+using LazygitLauncher.Services;
+using LazygitLauncher.ViewModels;
+using LazygitLauncher.Views;
+using Microsoft.Win32;
+using Drawing = System.Drawing;
+using WinForms = System.Windows.Forms;
+
+namespace LazygitLauncher;
+
+public partial class MainWindow : Window
+{
+    private const double SidebarExpandedWidth = 192;
+    private const double SidebarCollapsedWidth = 64;
+
+    private readonly MainViewModel _vm;
+    private TrayIconService? _tray;
+    private bool _allowRealExit;
+    private bool _trayHintShownOnce;
+
+    // 列表划选状态
+    private bool _isListSwiping;
+    private int _listSwipeAnchorIndex = -1;
+    private string? _lastAnchorId;
+
+    // 卡片框选状态
+    private bool _isCardMarqueeActive;
+    private bool _cardMarqueeMoved;
+    private Point _cardMarqueeStart;
+
+    public MainWindow(MainViewModel viewModel)
+    {
+        InitializeComponent();
+
+        _vm = viewModel;
+        DataContext = _vm;
+
+        Width = _vm.Config.WindowWidth;
+        Height = _vm.Config.WindowHeight;
+        SidebarPanel.Width = _vm.IsSidebarCollapsed ? SidebarCollapsedWidth : SidebarExpandedWidth;
+
+        _vm.CheckedCountChanged += count => _tray?.UpdateTooltip(count);
+        _vm.SidebarCollapsedChanged += AnimateSidebar;
+
+        StateChanged += MainWindow_StateChanged;
+        Closing += MainWindow_Closing;
+    }
+
+    private TrayIconService EnsureTray()
+    {
+        if (_tray is not null)
+        {
+            return _tray;
+        }
+
+        _tray = new TrayIconService();
+        _tray.UpdateTooltip(_vm.CheckedCount);
+        _tray.ShowRequested += () => Dispatcher.Invoke(RestoreFromTray);
+        _tray.LaunchRequested += () => Dispatcher.Invoke(_vm.LaunchCheckedRepos);
+        _tray.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
+        return _tray;
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        TryEnableWindows11RoundedCorners();
+    }
+
+    private void TryEnableWindows11RoundedCorners()
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+
+            const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+            var preference = 2; // DWMWCP_ROUND
+            _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref preference, sizeof(int));
+        }
+        catch
+        {
+            // Windows 10 等不支持此属性时静默忽略
+        }
+    }
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private void MainWindow_StateChanged(object? sender, EventArgs e)
+    {
+        // 最大化时补偿 Windows 无边框窗口的 7px 边缘溢出
+        RootGrid.Margin = WindowState == WindowState.Maximized
+            ? new Thickness(7)
+            : new Thickness(0);
+    }
+
+    private void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        if (WindowState == WindowState.Normal)
+        {
+            _vm.PersistWindowBounds(ActualWidth, ActualHeight);
+        }
+
+        if (!_allowRealExit && _vm.CloseBehavior == CloseButtonBehavior.MinimizeToTray)
+        {
+            e.Cancel = true;
+            MinimizeToTray();
+            return;
+        }
+
+        _tray?.Dispose();
+        Application.Current.Shutdown();
+    }
+
+    private void MinimizeToTray()
+    {
+        Hide();
+        EnsureTray().Show(showHintTip: !_trayHintShownOnce);
+        _trayHintShownOnce = true;
+    }
+
+    public void RestoreFromTray()
+    {
+        _tray?.Hide();
+        if (!IsVisible)
+        {
+            Show();
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Activate();
+        Topmost = true;
+        Topmost = false;
+        Focus();
+        _vm.RefreshAllPaths();
+    }
+
+    private void ExitApplication()
+    {
+        _allowRealExit = true;
+        Close();
+    }
+
+    // ==================== 侧边胶囊导航栏展开/收缩动画 ====================
+    private void AnimateSidebar(bool collapsed)
+    {
+        var targetWidth = collapsed ? SidebarCollapsedWidth : SidebarExpandedWidth;
+        var animation = new DoubleAnimation
+        {
+            To = targetWidth,
+            Duration = TimeSpan.FromMilliseconds(180),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        SidebarPanel.BeginAnimation(WidthProperty, animation);
+    }
+
+    private void CardsScrollViewer_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var avail = e.NewSize.Width - 10; // 预留滚动条与边距
+        if (avail < 220) return;
+        const double gap = 12;
+        var cols = avail >= 1040 ? 4 : avail >= 660 ? 3 : 2;
+        var cardWidth = Math.Floor((avail - cols * gap) / cols);
+        _vm.CardItemWidth = Math.Clamp(cardWidth, 210, 320);
+    }
+
+    private void ToggleSidebarButton_Click(object sender, RoutedEventArgs e) => _vm.ToggleSidebar();
+
+    // ==================== 窗口标题栏按钮 ====================
+    private void MinimizeButton_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void MaximizeButton_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    // ==================== 仓库操作与启动 ====================
+    private void AddRepoButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new RepoEditDialog { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            _vm.TryAddRepository(dialog.RepoName, dialog.RepoPath, checkNewItem: true);
+        }
+    }
+
+    private void EditRepoButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: RepoItemViewModel item }) return;
+        var dialog = new RepoEditDialog(item.Name, item.Path, isEdit: true) { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            _vm.TryUpdateRepository(item, dialog.RepoName, dialog.RepoPath);
+        }
+    }
+
+    private void DeleteRepoButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: RepoItemViewModel item })
+        {
+            _vm.DeleteRepository(item);
+        }
+    }
+
+    private void MoveUpButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: RepoItemViewModel item })
+        {
+            _vm.MoveRepository(item, -1);
+        }
+    }
+
+    private void MoveDownButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: RepoItemViewModel item })
+        {
+            _vm.MoveRepository(item, +1);
+        }
+    }
+
+    private void OpenRepoFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: RepoItemViewModel item })
+        {
+            _vm.OpenRepoFolderInExplorer(item);
+        }
+    }
+
+    private void SelectAllButton_Click(object sender, RoutedEventArgs e) => _vm.SelectAllVisible();
+    private void DeselectAllButton_Click(object sender, RoutedEventArgs e) => _vm.DeselectAllVisible();
+    private void InvertSelectionButton_Click(object sender, RoutedEventArgs e) => _vm.InvertVisibleSelection();
+    private void ClearHighlightsButton_Click(object sender, RoutedEventArgs e) => _vm.ClearHighlights();
+    private void ClearSearchButton_Click(object sender, RoutedEventArgs e) => _vm.SearchQuery = string.Empty;
+    private void LaunchButton_Click(object sender, RoutedEventArgs e) => _vm.LaunchCheckedRepos();
+    private void GoToImportButton_Click(object sender, RoutedEventArgs e) => _vm.ActiveSection = NavSection.Import;
+
+    // ==================== 扫描导入页按钮 ====================
+    private async void BrowseAndScanButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "选择要扫描 .git 仓库的父目录",
+            Multiselect = false
+        };
+
+        if (!string.IsNullOrWhiteSpace(_vm.ScanRootPath) && Directory.Exists(_vm.ScanRootPath))
+        {
+            dialog.InitialDirectory = _vm.ScanRootPath;
+        }
+
+        if (dialog.ShowDialog(this) == true)
+        {
+            await _vm.ScanDirectoryAsync(dialog.FolderName);
+        }
+    }
+
+    private async void RescanButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_vm.ScanRootPath))
+        {
+            BrowseAndScanButton_Click(sender, e);
+            return;
+        }
+
+        await _vm.ScanDirectoryAsync(_vm.ScanRootPath);
+    }
+
+    private void ImportScanCandidatesButton_Click(object sender, RoutedEventArgs e) =>
+        _vm.ImportSelectedScanCandidates();
+
+    // ==================== 外观与设置页按钮 ====================
+    private void AccentPresetButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string hex })
+        {
+            _vm.ApplyAccentColor(hex);
+        }
+    }
+
+    private void ApplyCustomHexButton_Click(object sender, RoutedEventArgs e) =>
+        _vm.ApplyAccentColor(_vm.CustomHexInput);
+
+    private void OpenColorDialogButton_Click(object sender, RoutedEventArgs e)
+    {
+        var current = Drawing.ColorTranslator.FromHtml(_vm.AccentColorHex);
+        using var dialog = new WinForms.ColorDialog
+        {
+            FullOpen = true,
+            AnyColor = true,
+            Color = current
+        };
+
+        if (dialog.ShowDialog() == WinForms.DialogResult.OK)
+        {
+            var c = dialog.Color;
+            var hex = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+            _vm.ApplyAccentColor(hex);
+        }
+    }
+
+    private void OpenConfigFolderButton_Click(object sender, RoutedEventArgs e) => _vm.OpenConfigFolder();
+
+    // ==================== 拖放文件夹导入 ====================
+    private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effects = DragDropEffects.Copy;
+            DropOverlay.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            e.Effects = DragDropEffects.None;
+        }
+
+        e.Handled = true;
+    }
+
+    private void Window_DragLeave(object sender, DragEventArgs e)
+    {
+        DropOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        DropOverlay.Visibility = Visibility.Collapsed;
+        if (e.Data.GetDataPresent(DataFormats.FileDrop) &&
+            e.Data.GetData(DataFormats.FileDrop) is string[] dropped)
+        {
+            _vm.AddDroppedPaths(dropped);
+        }
+    }
+
+    private void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _vm.HasHighlightedVisible)
+        {
+            _vm.ClearHighlights();
+            e.Handled = true;
+        }
+    }
+
+    // ==================== 列表视图：按住鼠标左键上下划选高亮 ====================
+    private void ListArea_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (IsInteractiveChild(e.OriginalSource as DependencyObject))
+        {
+            return;
+        }
+
+        var rowItem = FindRepoItemFromSource(e.OriginalSource as DependencyObject);
+        if (rowItem is null)
+        {
+            _vm.ClearHighlights();
+            return;
+        }
+
+        var visible = _vm.VisibleRepositories;
+        var idx = visible.IndexOf(rowItem);
+        if (idx < 0) return;
+
+        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+
+        if (shift && _lastAnchorId is not null)
+        {
+            var anchorIdx = IndexOfId(visible, _lastAnchorId);
+            if (anchorIdx >= 0)
+            {
+                var set = ctrl
+                    ? visible.Where(v => v.IsHighlighted).Select(v => v.Id).ToHashSet()
+                    : new HashSet<string>();
+                var lo = Math.Min(anchorIdx, idx);
+                var hi = Math.Max(anchorIdx, idx);
+                for (var i = lo; i <= hi; i++) set.Add(visible[i].Id);
+                _vm.SetHighlightedIds(set);
+                return;
+            }
+        }
+
+        if (ctrl)
+        {
+            rowItem.IsHighlighted = !rowItem.IsHighlighted;
+            _lastAnchorId = rowItem.Id;
+            _vm.NotifyHighlightProperties();
+            return;
+        }
+
+        // 普通左键按住：启动顺滑上下划选区间
+        _isListSwiping = true;
+        _listSwipeAnchorIndex = idx;
+        _lastAnchorId = rowItem.Id;
+        _vm.SetHighlightedIds(new HashSet<string> { rowItem.Id });
+        ListScrollViewer.CaptureMouse();
+    }
+
+    private void ListArea_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isListSwiping || e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        var pos = e.GetPosition(ListScrollViewer);
+        var hit = VisualTreeHelper.HitTest(ListScrollViewer, pos);
+        var hovered = FindRepoItemFromSource(hit?.VisualHit);
+        if (hovered is null) return;
+
+        var visible = _vm.VisibleRepositories;
+        var curIdx = visible.IndexOf(hovered);
+        if (curIdx < 0 || _listSwipeAnchorIndex < 0) return;
+
+        var lo = Math.Min(_listSwipeAnchorIndex, curIdx);
+        var hi = Math.Max(_listSwipeAnchorIndex, curIdx);
+        var range = new HashSet<string>();
+        for (var i = lo; i <= hi; i++)
+        {
+            range.Add(visible[i].Id);
+        }
+
+        _vm.SetHighlightedIds(range);
+    }
+
+    private void ListArea_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isListSwiping) return;
+        _isListSwiping = false;
+        _listSwipeAnchorIndex = -1;
+        if (ListScrollViewer.IsMouseCaptured)
+        {
+            ListScrollViewer.ReleaseMouseCapture();
+        }
+    }
+
+    // ==================== 卡片视图：鼠标自由拉框 + 点选高亮 ====================
+    private void CardsStage_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (IsInteractiveChild(e.OriginalSource as DependencyObject))
+        {
+            return;
+        }
+
+        _isCardMarqueeActive = true;
+        _cardMarqueeMoved = false;
+        _cardMarqueeStart = e.GetPosition(CardsStage);
+
+        var clickedCard = FindRepoItemFromSource(e.OriginalSource as DependencyObject);
+        var visible = _vm.VisibleRepositories;
+        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+
+        if (clickedCard is not null)
+        {
+            if (ctrl)
+            {
+                clickedCard.IsHighlighted = !clickedCard.IsHighlighted;
+                _lastAnchorId = clickedCard.Id;
+                _vm.NotifyHighlightProperties();
+            }
+            else if (shift && _lastAnchorId is not null)
+            {
+                var a = IndexOfId(visible, _lastAnchorId);
+                var b = visible.IndexOf(clickedCard);
+                if (a >= 0 && b >= 0)
+                {
+                    var lo = Math.Min(a, b);
+                    var hi = Math.Max(a, b);
+                    var set = new HashSet<string>();
+                    for (var i = lo; i <= hi; i++) set.Add(visible[i].Id);
+                    _vm.SetHighlightedIds(set);
+                }
+            }
+            else
+            {
+                _lastAnchorId = clickedCard.Id;
+                _vm.SetHighlightedIds(new HashSet<string> { clickedCard.Id });
+            }
+        }
+        else if (!ctrl)
+        {
+            _vm.ClearHighlights();
+        }
+
+        CardsStage.CaptureMouse();
+    }
+
+    private void CardsStage_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isCardMarqueeActive || e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        var cur = e.GetPosition(CardsStage);
+        cur.X = Math.Clamp(cur.X, 0, CardsStage.ActualWidth);
+        cur.Y = Math.Clamp(cur.Y, 0, CardsStage.ActualHeight);
+
+        if (!_cardMarqueeMoved && (cur - _cardMarqueeStart).Length < 6)
+        {
+            return;
+        }
+
+        _cardMarqueeMoved = true;
+
+        var left = Math.Min(_cardMarqueeStart.X, cur.X);
+        var top = Math.Min(_cardMarqueeStart.Y, cur.Y);
+        var width = Math.Abs(cur.X - _cardMarqueeStart.X);
+        var height = Math.Abs(cur.Y - _cardMarqueeStart.Y);
+
+        Canvas.SetLeft(MarqueeRect, left);
+        Canvas.SetTop(MarqueeRect, top);
+        MarqueeRect.Width = width;
+        MarqueeRect.Height = height;
+        MarqueeRect.Visibility = Visibility.Visible;
+
+        var marqueeBounds = new Rect(left, top, width, height);
+        var selected = new HashSet<string>();
+
+        for (var i = 0; i < CardsItemsHost.Items.Count; i++)
+        {
+            if (CardsItemsHost.ItemContainerGenerator.ContainerFromIndex(i) is not ContentPresenter cp)
+            {
+                continue;
+            }
+
+            var cardBorder = FindVisualChild<Border>(cp);
+            if (cardBorder?.Tag is not RepoItemViewModel item)
+            {
+                continue;
+            }
+
+            try
+            {
+                var topLeft = cardBorder.TransformToAncestor(CardsStage).Transform(new Point(0, 0));
+                var cardRect = new Rect(topLeft, new Size(cardBorder.ActualWidth, cardBorder.ActualHeight));
+                if (marqueeBounds.IntersectsWith(cardRect))
+                {
+                    selected.Add(item.Id);
+                }
+            }
+            catch
+            {
+                // Ignore if element is temporarily detached
+            }
+        }
+
+        _vm.SetHighlightedIds(selected);
+    }
+
+    private void CardsStage_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isCardMarqueeActive) return;
+        _isCardMarqueeActive = false;
+        _cardMarqueeMoved = false;
+        MarqueeRect.Visibility = Visibility.Collapsed;
+        if (CardsStage.IsMouseCaptured)
+        {
+            CardsStage.ReleaseMouseCapture();
+        }
+    }
+
+    // ==================== 可视树辅助方法 ====================
+    private static bool IsInteractiveChild(DependencyObject? source)
+    {
+        var cur = source;
+        while (cur is not null)
+        {
+            if (cur is ButtonBase or ScrollBar or TextBoxBase)
+            {
+                return true;
+            }
+
+            cur = VisualTreeHelper.GetParent(cur);
+        }
+
+        return false;
+    }
+
+    private static RepoItemViewModel? FindRepoItemFromSource(DependencyObject? source)
+    {
+        var cur = source;
+        while (cur is not null)
+        {
+            if (cur is FrameworkElement { Tag: RepoItemViewModel item })
+            {
+                return item;
+            }
+
+            cur = VisualTreeHelper.GetParent(cur);
+        }
+
+        return null;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T matched)
+            {
+                return matched;
+            }
+
+            var deeper = FindVisualChild<T>(child);
+            if (deeper is not null)
+            {
+                return deeper;
+            }
+        }
+
+        return null;
+    }
+
+    private static int IndexOfId(IList<RepoItemViewModel> list, string id)
+    {
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (list[i].Id == id) return i;
+        }
+
+        return -1;
+    }
+}
