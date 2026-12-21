@@ -97,6 +97,13 @@
     <sys:String x:Key="Str_SettingsSubtitle">Saved automatically to portable config.json next to the executable</sys:String>
     <sys:String x:Key="Str_LangCardTitle">Language / 界面语言</sys:String>
     <sys:String x:Key="Str_LangCardSubtitle">Switch between Chinese and English instantly without restarting</sys:String>
+    <sys:String x:Key="Str_ThemeCardTitle">Appearance Mode</sys:String>
+    <sys:String x:Key="Str_ThemeCardSubtitle">Switch between Light, Dark, or follow your Windows system theme with adaptive accent contrast</sys:String>
+    <sys:String x:Key="Str_ThemeLight">Light</sys:String>
+    <sys:String x:Key="Str_ThemeDark">Dark</sys:String>
+    <sys:String x:Key="Str_ThemeSystem">System</sys:String>
+    <sys:String x:Key="Str_QuickThemeToDarkTip">Switch to Dark mode</sys:String>
+    <sys:String x:Key="Str_QuickThemeToLightTip">Switch to Light mode</sys:String>
     <sys:String x:Key="Str_AccentTitle">Accent Color</sys:String>
     <sys:String x:Key="Str_AccentSubtitle">Dynamically updates buttons, switches, sidebar pills, and drag-selection highlights with contrast-safe shades</sys:String>
     <sys:String x:Key="Str_ApplyHex">Apply Hex</sys:String>

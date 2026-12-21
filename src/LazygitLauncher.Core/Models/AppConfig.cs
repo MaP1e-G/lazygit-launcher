@@ -2,8 +2,9 @@ namespace LazygitLauncher.Core.Models;
 
 public sealed class AppConfig
 {
-    public int SchemaVersion { get; set; } = 2;
+    public int SchemaVersion { get; set; } = 3;
     public string Language { get; set; } = "zh-CN";
+    public AppThemeMode ThemeMode { get; set; } = AppThemeMode.Light;
     public string AccentColorHex { get; set; } = "#2D8CF0";
     public LaunchWindowMode LaunchMode { get; set; } = LaunchWindowMode.AppendDedicated;
     public string DedicatedWindowName { get; set; } = "lazygit-launcher";

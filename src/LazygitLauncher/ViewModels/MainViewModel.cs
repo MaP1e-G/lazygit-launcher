@@ -24,6 +24,8 @@ public sealed class MainViewModel : ObservableObject
 
     private NavSection _activeSection = NavSection.Repos;
     private string _language = LocalizationService.ZhCn;
+    private AppThemeMode _themeMode = AppThemeMode.Light;
+    private bool _isEffectiveDarkTheme;
     private string _searchQuery = string.Empty;
     private bool _isSidebarCollapsed;
     private RepoViewMode _viewMode;
@@ -101,6 +103,47 @@ public sealed class MainViewModel : ObservableObject
         get => _language == LocalizationService.EnUs;
         set { if (value) SetLanguage(LocalizationService.EnUs, persist: true); }
     }
+
+    // ==================== 浅色 / 深色 / 跟随系统 主题 ====================
+    public AppThemeMode ThemeMode
+    {
+        get => _themeMode;
+        set => SetThemeMode(value, persist: true);
+    }
+
+    public bool IsLightTheme
+    {
+        get => _themeMode == AppThemeMode.Light;
+        set { if (value) SetThemeMode(AppThemeMode.Light, persist: true); }
+    }
+
+    public bool IsDarkTheme
+    {
+        get => _themeMode == AppThemeMode.Dark;
+        set { if (value) SetThemeMode(AppThemeMode.Dark, persist: true); }
+    }
+
+    public bool IsSystemTheme
+    {
+        get => _themeMode == AppThemeMode.System;
+        set { if (value) SetThemeMode(AppThemeMode.System, persist: true); }
+    }
+
+    public bool IsEffectiveDarkTheme
+    {
+        get => _isEffectiveDarkTheme;
+        private set
+        {
+            if (SetProperty(ref _isEffectiveDarkTheme, value))
+            {
+                OnPropertyChanged(nameof(QuickThemeToggleTooltip));
+            }
+        }
+    }
+
+    public string QuickThemeToggleTooltip => _isEffectiveDarkTheme
+        ? LocalizationService.Get("Str_QuickThemeToLightTip", "Switch to Light mode")
+        : LocalizationService.Get("Str_QuickThemeToDarkTip", "Switch to Dark mode");
 
     // ==================== 导航分区 ====================
     public NavSection ActiveSection
@@ -469,6 +512,7 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             _isSidebarCollapsed = Config.SidebarCollapsed;
+            _themeMode = Config.ThemeMode;
             _viewMode = Config.ViewMode;
             _sortField = Config.SortField;
             _sortDescending = Config.SortDescending;
@@ -518,6 +562,7 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsZhCn));
         OnPropertyChanged(nameof(IsEnUs));
         OnPropertyChanged(nameof(SidebarToggleTooltip));
+        OnPropertyChanged(nameof(QuickThemeToggleTooltip));
         OnPropertyChanged(nameof(CloseBehaviorLabel));
         OnPropertyChanged(nameof(CloseButtonTooltip));
         NotifyCounts();
@@ -526,6 +571,37 @@ public sealed class MainViewModel : ObservableObject
         if (persist)
         {
             SaveConfigSafe();
+        }
+    }
+
+    public void SetThemeMode(AppThemeMode mode, bool persist = true)
+    {
+        _themeMode = mode;
+        Config.ThemeMode = mode;
+
+        var applied = ThemeAccentService.Apply(_accentColorHex, mode);
+        IsEffectiveDarkTheme = applied.IsDark;
+
+        OnPropertyChanged(nameof(ThemeMode));
+        OnPropertyChanged(nameof(IsLightTheme));
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(IsSystemTheme));
+        OnPropertyChanged(nameof(QuickThemeToggleTooltip));
+
+        if (persist)
+        {
+            SaveConfigSafe();
+        }
+    }
+
+    public void ToggleQuickTheme() =>
+        SetThemeMode(_isEffectiveDarkTheme ? AppThemeMode.Light : AppThemeMode.Dark, persist: true);
+
+    public void RefreshSystemThemeIfFollowing()
+    {
+        if (_themeMode == AppThemeMode.System)
+        {
+            SetThemeMode(AppThemeMode.System, persist: false);
         }
     }
 
@@ -538,7 +614,8 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
 
-        ThemeAccentService.Apply(normalized);
+        var applied = ThemeAccentService.Apply(normalized, _themeMode);
+        IsEffectiveDarkTheme = applied.IsDark;
         AccentColorHex = normalized;
         CustomHexInput = normalized;
         Config.AccentColorHex = normalized;

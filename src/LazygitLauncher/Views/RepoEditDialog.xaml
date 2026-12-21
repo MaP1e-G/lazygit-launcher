@@ -12,8 +12,8 @@
         ShowInTaskbar="False">
 
     <Border Margin="8"
-            Background="{StaticResource SurfaceBrush}"
-            BorderBrush="{StaticResource ToastBorderBrush}"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource ToastBorderBrush}"
             BorderThickness="1,1,1,2"
             CornerRadius="18">
         <Grid Margin="22,20">
@@ -42,10 +42,10 @@
                                Text="{DynamicResource Str_DialogAddTitle}"
                                FontSize="16"
                                FontWeight="Bold"
-                               Foreground="{StaticResource TextPrimaryBrush}" />
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
                     <TextBlock Text="{DynamicResource Str_DialogSubtitle}"
                                FontSize="12"
-                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
                                Margin="0,3,0,0" />
                 </StackPanel>
             </DockPanel>
@@ -55,7 +55,7 @@
                 <TextBlock Text="{DynamicResource Str_DialogNameLabel}"
                            FontSize="12.5"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="2,0,0,6" />
                 <TextBox x:Name="NameTextBox"
                          Style="{StaticResource RoundedInputTextBoxStyle}" />
@@ -66,7 +66,7 @@
                 <TextBlock Text="{DynamicResource Str_DialogPathLabel}"
                            FontSize="12.5"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="2,0,0,6" />
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -87,7 +87,7 @@
                 <TextBlock x:Name="ValidationText"
                            Visibility="Collapsed"
                            FontSize="12"
-                           Foreground="{StaticResource DangerBrush}"
+                           Foreground="{DynamicResource DangerBrush}"
                            Margin="2,6,0,0" />
             </StackPanel>
 

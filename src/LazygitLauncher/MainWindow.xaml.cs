@@ -56,6 +56,15 @@ public partial class MainWindow : Window
 
         StateChanged += MainWindow_StateChanged;
         Closing += MainWindow_Closing;
+        SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+    }
+
+    private void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color)
+        {
+            Dispatcher.BeginInvoke(() => _vm.RefreshSystemThemeIfFollowing());
+        }
     }
 
     private TrayIconService EnsureTray()
@@ -77,6 +86,7 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         TryEnableWindows11RoundedCorners();
+        ThemeAccentService.ApplyWindowDarkFrame(this, _vm.IsEffectiveDarkTheme);
     }
 
     private void TryEnableWindows11RoundedCorners()
@@ -120,6 +130,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
         _tray?.Dispose();
         Application.Current.Shutdown();
     }
@@ -181,6 +192,7 @@ public partial class MainWindow : Window
     }
 
     private void ToggleSidebarButton_Click(object sender, RoutedEventArgs e) => _vm.ToggleSidebar();
+    private void QuickThemeToggleButton_Click(object sender, RoutedEventArgs e) => _vm.ToggleQuickTheme();
 
     // ==================== 窗口标题栏按钮 ====================
     private void MinimizeButton_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

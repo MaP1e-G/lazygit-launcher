@@ -9,7 +9,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>LazygitLauncher</RootNamespace>
     <AssemblyName>LazygitLauncher</AssemblyName>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <AssemblyTitle>Lazygit Launcher</AssemblyTitle>
     <Product>Lazygit Launcher</Product>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>

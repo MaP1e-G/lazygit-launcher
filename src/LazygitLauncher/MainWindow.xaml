@@ -10,7 +10,7 @@
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="CanResize"
-        Background="{StaticResource SurfaceBrush}"
+        Background="{DynamicResource SurfaceBrush}"
         FontFamily="Segoe UI Variable, Segoe UI, Microsoft YaHei UI"
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType"
@@ -29,7 +29,7 @@
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
 
-    <Grid x:Name="RootGrid" Background="{StaticResource SurfaceBrush}">
+    <Grid x:Name="RootGrid" Background="{DynamicResource SurfaceBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="50" />
             <RowDefinition Height="*" />
@@ -37,7 +37,7 @@
 
         <!-- ==================== 顶部纯净标题栏 ==================== -->
         <Border Grid.Row="0"
-                Background="{StaticResource SurfaceBrush}"
+                Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{StaticResource BorderBrushSoft}"
                 BorderThickness="0,0,0,1"
                 Padding="16,0,12,0">
@@ -62,23 +62,45 @@
                     <TextBlock Text="Lazygit Launcher"
                                FontSize="14.5"
                                FontWeight="Bold"
-                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
                                VerticalAlignment="Center"
                                Margin="10,0,0,0" />
-                    <TextBlock Text="v1.1"
+                    <TextBlock Text="v1.2"
                                FontSize="11.5"
                                FontFamily="Cascadia Mono, Consolas"
-                               Foreground="{StaticResource TextMutedBrush}"
+                               Foreground="{DynamicResource TextMutedBrush}"
                                VerticalAlignment="Center"
                                Margin="7,2,0,0" />
                 </StackPanel>
 
-                <!-- 右侧：终端窗口模式分段切换 + 窗口控制按钮 -->
+                <!-- 右侧：一键深浅切换 + 终端窗口模式分段切换 + 窗口控制按钮 -->
                 <StackPanel DockPanel.Dock="Right"
                             Orientation="Horizontal"
                             VerticalAlignment="Center"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Border Background="{StaticResource SegmentTrackBrush}"
+                    <Button Style="{StaticResource IconCircleButtonStyle}"
+                            ToolTip="{Binding QuickThemeToggleTooltip}"
+                            Click="QuickThemeToggleButton_Click"
+                            Margin="0,0,8,0">
+                        <Grid Width="15" Height="15">
+                            <!-- 浅色模式下显示弯月（点击切换深色） -->
+                            <Path Visibility="{Binding IsEffectiveDarkTheme, Converter={StaticResource InvBoolToVis}}"
+                                  Data="M 12.6 9.5 A 5.4 5.4 0 1 1 6.5 2.4 A 4.3 4.3 0 0 0 12.6 9.5 Z"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5"
+                                  StrokeLineJoin="Round"
+                                  Stretch="Uniform" />
+                            <!-- 深色模式下显示太阳（点击切换浅色） -->
+                            <Path Visibility="{Binding IsEffectiveDarkTheme, Converter={StaticResource BoolToVis}}"
+                                  Data="M 7.5 4.7 A 2.8 2.8 0 1 0 7.5 10.3 A 2.8 2.8 0 1 0 7.5 4.7 Z M 7.5 1.2 V 2.6 M 7.5 12.4 V 13.8 M 1.2 7.5 H 2.6 M 12.4 7.5 H 13.8 M 3 3 L 4 4 M 11 11 L 12 12 M 12 3 L 11 4 M 4 11 L 3 12"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.45"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Stretch="Uniform" />
+                        </Grid>
+                    </Button>
+                    <Border Background="{DynamicResource SegmentTrackBrush}"
                             CornerRadius="16"
                             Padding="3"
                             Margin="0,0,10,0"
@@ -147,7 +169,7 @@
             <Border x:Name="SidebarPanel"
                     Grid.Column="0"
                     Width="192"
-                    Background="{StaticResource SurfaceBrush}"
+                    Background="{DynamicResource SurfaceBrush}"
                     BorderBrush="{StaticResource BorderBrushSoft}"
                     BorderThickness="0,0,1,0"
                     Padding="11,10,11,12">
@@ -214,7 +236,7 @@
                                            TextTrimming="CharacterEllipsis"
                                            Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InvBoolToVis}}" />
                                 <Border Grid.Column="2"
-                                        Background="{StaticResource SurfaceMutedBrush}"
+                                        Background="{DynamicResource SurfaceMutedBrush}"
                                         CornerRadius="9"
                                         Padding="6,1"
                                         VerticalAlignment="Center"
@@ -222,7 +244,7 @@
                                     <TextBlock Text="{Binding TotalCount}"
                                                FontSize="11"
                                                FontFamily="Cascadia Mono, Consolas"
-                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </Border>
                             </Grid>
                         </RadioButton>
@@ -290,7 +312,7 @@
                     <!-- 底部状态小卡片 -->
                     <Grid DockPanel.Dock="Bottom">
                         <Border Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InvBoolToVis}}"
-                                Background="{StaticResource SurfaceMutedBrush}"
+                                Background="{DynamicResource SurfaceMutedBrush}"
                                 BorderBrush="{StaticResource BorderBrushSoft}"
                                 BorderThickness="1"
                                 CornerRadius="14"
@@ -299,7 +321,7 @@
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="{DynamicResource Str_SummaryChecked}"
                                                FontSize="12"
-                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock DockPanel.Dock="Right"
                                                HorizontalAlignment="Right"
                                                Text="{Binding CheckedSummaryText}"
@@ -311,13 +333,13 @@
                                 <DockPanel>
                                     <TextBlock Text="{DynamicResource Str_SummaryCloseAction}"
                                                FontSize="12"
-                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock DockPanel.Dock="Right"
                                                HorizontalAlignment="Right"
                                                Text="{Binding CloseBehaviorLabel}"
                                                FontSize="12"
                                                FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
                                 </DockPanel>
                             </StackPanel>
                         </Border>
@@ -342,7 +364,7 @@
             </Border>
 
             <!-- ==================== 右侧浅灰蓝主工作画布 ==================== -->
-            <Grid Grid.Column="1" Background="{StaticResource CanvasBgBrush}">
+            <Grid Grid.Column="1" Background="{DynamicResource CanvasBgBrush}">
 
                 <!-- =============== 页面 1：本地仓库（列表 / 卡片 / 树状） =============== -->
                 <Grid Visibility="{Binding IsReposSection, Converter={StaticResource BoolToVis}}"
@@ -357,7 +379,7 @@
                     <!-- 页头：标题 + 视图切换（列表/卡片/树状）+ 添加 + 启动 -->
                     <DockPanel Grid.Row="0" Margin="0,0,0,14">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Background="{StaticResource SegmentTrackBrush}"
+                            <Border Background="{DynamicResource SegmentTrackBrush}"
                                     CornerRadius="16"
                                     Padding="3"
                                     Margin="0,0,10,0">
@@ -445,10 +467,10 @@
                             <TextBlock Text="{DynamicResource Str_ReposTitle}"
                                        FontSize="19"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
                             <TextBlock Text="{DynamicResource Str_ReposSubtitle}"
                                        FontSize="12"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextTrimming="CharacterEllipsis"
                                        Margin="0,3,0,0" />
                         </StackPanel>
@@ -456,7 +478,7 @@
 
                     <!-- 搜索筛选 + 批量操作白卡条 -->
                     <Border Grid.Row="1"
-                            Background="{StaticResource SurfaceBrush}"
+                            Background="{DynamicResource SurfaceBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}"
                             BorderThickness="1,1,1,2"
                             CornerRadius="16"
@@ -486,7 +508,7 @@
                                 </Button>
                             </StackPanel>
 
-                            <Border Background="{StaticResource SurfaceBrush}"
+                            <Border Background="{DynamicResource SurfaceBrush}"
                                     BorderBrush="{StaticResource BorderBrushStrong}"
                                     BorderThickness="1.4"
                                     CornerRadius="17"
@@ -500,7 +522,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Path Grid.Column="0"
                                           Data="M 6.5 1 A 5.5 5.5 0 1 0 6.5 12 A 5.5 5.5 0 1 0 6.5 1 Z M 10.6 10.6 L 14 14"
-                                          Stroke="{StaticResource TextMutedBrush}"
+                                          Stroke="{DynamicResource TextMutedBrush}"
                                           StrokeThickness="1.7"
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round"
@@ -510,13 +532,13 @@
                                     <Grid Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{DynamicResource Str_SearchPlaceholder}"
                                                    FontSize="12.5"
-                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
                                                    IsHitTestVisible="False"
                                                    Visibility="{Binding HasSearchQuery, Converter={StaticResource InvBoolToVis}}" />
                                         <TextBox x:Name="SearchTextBox"
                                                  Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
                                                  FontSize="12.5"
-                                                 Foreground="{StaticResource TextPrimaryBrush}"
+                                                 Foreground="{DynamicResource TextPrimaryBrush}"
                                                  CaretBrush="{DynamicResource AccentBrush}"
                                                  Background="Transparent"
                                                  BorderThickness="0"
@@ -529,7 +551,7 @@
                                             Click="ClearSearchButton_Click"
                                             ToolTip="{DynamicResource Str_ClearSearchTip}">
                                         <Path Data="M 3 3 L 9 9 M 9 3 L 3 9"
-                                              Stroke="{StaticResource TextMutedBrush}"
+                                              Stroke="{DynamicResource TextMutedBrush}"
                                               StrokeThickness="1.6"
                                               StrokeStartLineCap="Round"
                                               Width="10" Height="10" />
@@ -579,7 +601,7 @@
                             <TextBlock Visibility="{Binding HasHighlightedVisible, Converter={StaticResource InvBoolToVis}}"
                                        Text="{Binding ListHintText}"
                                        FontSize="12"
-                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Foreground="{DynamicResource TextMutedBrush}"
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center" />
                         </Grid>
@@ -589,7 +611,7 @@
                     <Grid Grid.Row="3">
                         <!-- 空态卡片 -->
                         <Border Visibility="{Binding HasVisibleRepositories, Converter={StaticResource InvBoolToVis}}"
-                                Background="{StaticResource SurfaceBrush}"
+                                Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{StaticResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
@@ -610,11 +632,11 @@
                                 <TextBlock Text="{DynamicResource Str_EmptyTitle}"
                                            FontSize="15"
                                            FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
                                            HorizontalAlignment="Center" />
                                 <TextBlock Text="{DynamicResource Str_EmptySubtitle}"
                                            FontSize="12.5"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
                                            HorizontalAlignment="Center"
                                            Margin="0,5,0,16" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -632,7 +654,7 @@
                         <!-- 视图 A：带排序表头的紧凑列表视图 -->
                         <Border x:Name="ListContainerBorder"
                                 Visibility="{Binding ShowListView, Converter={StaticResource BoolToVis}}"
-                                Background="{StaticResource SurfaceBrush}"
+                                Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{StaticResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
@@ -645,7 +667,7 @@
 
                                 <!-- 固定表头行：名称 | 路径 | 操作（点击名称/路径按自然序升序/降序排序） -->
                                 <Border Grid.Row="0"
-                                        Background="{StaticResource SurfaceMutedBrush}"
+                                        Background="{DynamicResource SurfaceMutedBrush}"
                                         BorderBrush="{StaticResource BorderBrushSoft}"
                                         BorderThickness="0,0,0,1"
                                         Padding="18,6,20,6">
@@ -667,7 +689,7 @@
                                                 <TextBlock Text="{DynamicResource Str_ColName}" VerticalAlignment="Center">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsSortedByName}" Value="True">
                                                                     <Setter Property="Foreground" Value="{DynamicResource AccentDeepBrush}" />
@@ -683,7 +705,7 @@
                                                            VerticalAlignment="Center">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsSortedByName}" Value="True">
                                                                     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
@@ -705,7 +727,7 @@
                                                 <TextBlock Text="{DynamicResource Str_ColPath}" VerticalAlignment="Center">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsSortedByPath}" Value="True">
                                                                     <Setter Property="Foreground" Value="{DynamicResource AccentDeepBrush}" />
@@ -721,7 +743,7 @@
                                                            VerticalAlignment="Center">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsSortedByPath}" Value="True">
                                                                     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
@@ -738,7 +760,7 @@
                                                    Text="{DynamicResource Str_ColActions}"
                                                    FontSize="12"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Right"
                                                    VerticalAlignment="Center"
                                                    Margin="0,0,4,0" />
@@ -773,7 +795,7 @@
                                                             <Setter Property="BorderBrush" Value="Transparent" />
                                                             <Style.Triggers>
                                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter Property="Background" Value="#F8FAFD" />
+                                                                    <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
                                                                 </Trigger>
                                                                 <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
                                                                     <Setter Property="Background" Value="{DynamicResource AccentHighlightBgBrush}" />
@@ -813,13 +835,13 @@
                                                             <TextBlock Text="{Binding Name}"
                                                                        FontSize="13.5"
                                                                        FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                                                        TextTrimming="CharacterEllipsis"
                                                                        MaxWidth="126"
                                                                        ToolTip="{Binding Name}" />
                                                             <Border Visibility="{Binding PathExists, Converter={StaticResource InvBoolToVis}}"
-                                                                    Background="{StaticResource WarnSoftBrush}"
-                                                                    BorderBrush="{StaticResource WarnBorderBrush}"
+                                                                    Background="{DynamicResource WarnSoftBrush}"
+                                                                    BorderBrush="{DynamicResource WarnBorderBrush}"
                                                                     BorderThickness="1"
                                                                     CornerRadius="8"
                                                                     Padding="5,1"
@@ -828,7 +850,7 @@
                                                                 <TextBlock Text="{DynamicResource Str_InvalidBadgeShort}"
                                                                            FontSize="10.5"
                                                                            FontWeight="SemiBold"
-                                                                           Foreground="{StaticResource WarnBrush}" />
+                                                                           Foreground="{DynamicResource WarnBrush}" />
                                                             </Border>
                                                         </StackPanel>
 
@@ -837,7 +859,7 @@
                                                                    Text="{Binding Path}"
                                                                    FontSize="12"
                                                                    FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    VerticalAlignment="Center"
                                                                    Margin="0,0,12,0"
@@ -930,7 +952,7 @@
                                                     ClipToBounds="True">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                                        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
                                                         <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
                                                         <Style.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
@@ -972,7 +994,7 @@
                                                         <TextBlock Text="{Binding Name}"
                                                                    FontSize="15"
                                                                    FontWeight="Bold"
-                                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    VerticalAlignment="Center"
                                                                    ToolTip="{Binding Name}" />
@@ -982,13 +1004,13 @@
                                                         <TextBlock Text="{Binding Path}"
                                                                    FontSize="11.5"
                                                                    FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    ToolTip="{Binding Path}" />
                                                         <Border Visibility="{Binding PathExists, Converter={StaticResource InvBoolToVis}}"
                                                                 HorizontalAlignment="Left"
-                                                                Background="{StaticResource WarnSoftBrush}"
-                                                                BorderBrush="{StaticResource WarnBorderBrush}"
+                                                                Background="{DynamicResource WarnSoftBrush}"
+                                                                BorderBrush="{DynamicResource WarnBorderBrush}"
                                                                 BorderThickness="1"
                                                                 CornerRadius="8"
                                                                 Padding="6,1"
@@ -996,7 +1018,7 @@
                                                             <TextBlock Text="{DynamicResource Str_InvalidBadgeFull}"
                                                                        FontSize="10.5"
                                                                        FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource WarnBrush}" />
+                                                                       Foreground="{DynamicResource WarnBrush}" />
                                                         </Border>
                                                     </StackPanel>
 
@@ -1068,7 +1090,7 @@
                         <!-- 视图 C：按文件夹层次展开的紧凑树状视图（支持三态目录勾选 + 跨目录拖选反白） -->
                         <Border x:Name="TreeContainerBorder"
                                 Visibility="{Binding ShowTreeView, Converter={StaticResource BoolToVis}}"
-                                Background="{StaticResource SurfaceBrush}"
+                                Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{StaticResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
@@ -1081,7 +1103,7 @@
 
                                 <!-- 树状视图顶部栏：提示 + 全部展开/全部折叠 -->
                                 <Border Grid.Row="0"
-                                        Background="{StaticResource SurfaceMutedBrush}"
+                                        Background="{DynamicResource SurfaceMutedBrush}"
                                         BorderBrush="{StaticResource BorderBrushSoft}"
                                         BorderThickness="0,0,0,1"
                                         Padding="14,7">
@@ -1103,10 +1125,10 @@
                                             <TextBlock Text="{DynamicResource Str_TreeHeaderTitle}"
                                                        FontSize="12.5"
                                                        FontWeight="SemiBold"
-                                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
                                             <TextBlock Text="{DynamicResource Str_TreeHeaderHint}"
                                                        FontSize="11.5"
-                                                       Foreground="{StaticResource TextMutedBrush}"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
                                                        Margin="10,0,0,0"
                                                        TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
@@ -1139,10 +1161,10 @@
                                                             MouseLeftButtonDown="TreeFolderRow_MouseLeftButtonDown">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
-                                                                <Setter Property="Background" Value="#F8FAFD" />
+                                                                <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
                                                                 <Style.Triggers>
                                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                                        <Setter Property="Background" Value="#EFF4FA" />
+                                                                        <Setter Property="Background" Value="{DynamicResource FolderRowHoverBrush}" />
                                                                     </Trigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -1150,7 +1172,7 @@
 
                                                         <DockPanel>
                                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                                                <Border Background="{StaticResource SurfaceBrush}"
+                                                                <Border Background="{DynamicResource SurfaceBrush}"
                                                                         BorderBrush="{StaticResource BorderBrushSoft}"
                                                                         BorderThickness="1"
                                                                         CornerRadius="9"
@@ -1160,7 +1182,7 @@
                                                                     <TextBlock Text="{Binding FolderSummary}"
                                                                                FontSize="11"
                                                                                FontFamily="Cascadia Mono, Consolas"
-                                                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                 </Border>
                                                                 <Button Style="{StaticResource IconCircleButtonStyle}"
                                                                         Width="24" Height="24"
@@ -1184,12 +1206,12 @@
                                                                     <Grid Width="10" Height="10">
                                                                         <Path Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}"
                                                                               Data="M 1.5 3 L 5 7 L 8.5 3"
-                                                                              Stroke="{StaticResource TextSecondaryBrush}"
+                                                                              Stroke="{DynamicResource TextSecondaryBrush}"
                                                                               StrokeThickness="1.7"
                                                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                                                         <Path Visibility="{Binding IsExpanded, Converter={StaticResource InvBoolToVis}}"
                                                                               Data="M 3 1.5 L 7 5 L 3 8.5"
-                                                                              Stroke="{StaticResource TextSecondaryBrush}"
+                                                                              Stroke="{DynamicResource TextSecondaryBrush}"
                                                                               StrokeThickness="1.7"
                                                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                                                     </Grid>
@@ -1215,7 +1237,7 @@
                                                                            FontSize="12.5"
                                                                            FontWeight="SemiBold"
                                                                            FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}"
                                                                            TextTrimming="CharacterEllipsis"
                                                                            VerticalAlignment="Center"
                                                                            ToolTip="{Binding FullPath}" />
@@ -1236,7 +1258,7 @@
                                                                 <Setter Property="BorderBrush" Value="Transparent" />
                                                                 <Style.Triggers>
                                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                                        <Setter Property="Background" Value="#F8FAFD" />
+                                                                        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
                                                                     </Trigger>
                                                                     <DataTrigger Binding="{Binding Repo.IsHighlighted}" Value="True">
                                                                         <Setter Property="Background" Value="{DynamicResource AccentHighlightBgBrush}" />
@@ -1296,13 +1318,13 @@
                                                                 <TextBlock Text="{Binding Repo.Name}"
                                                                            FontSize="13.5"
                                                                            FontWeight="SemiBold"
-                                                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}"
                                                                            VerticalAlignment="Center"
                                                                            ToolTip="{Binding Repo.Path}" />
 
                                                                 <Border Visibility="{Binding Repo.PathExists, Converter={StaticResource InvBoolToVis}}"
-                                                                        Background="{StaticResource WarnSoftBrush}"
-                                                                        BorderBrush="{StaticResource WarnBorderBrush}"
+                                                                        Background="{DynamicResource WarnSoftBrush}"
+                                                                        BorderBrush="{DynamicResource WarnBorderBrush}"
                                                                         BorderThickness="1"
                                                                         CornerRadius="8"
                                                                         Padding="5,1"
@@ -1311,7 +1333,7 @@
                                                                     <TextBlock Text="{DynamicResource Str_InvalidBadgeShort}"
                                                                                FontSize="10.5"
                                                                                FontWeight="SemiBold"
-                                                                               Foreground="{StaticResource WarnBrush}" />
+                                                                               Foreground="{DynamicResource WarnBrush}" />
                                                                 </Border>
                                                             </StackPanel>
                                                         </DockPanel>
@@ -1339,15 +1361,15 @@
                         <TextBlock Text="{DynamicResource Str_ImportTitle}"
                                    FontSize="19"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
                         <TextBlock Text="{DynamicResource Str_ImportSubtitle}"
                                    FontSize="12"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
 
                     <Border Grid.Row="1"
-                            Background="{StaticResource SurfaceBrush}"
+                            Background="{DynamicResource SurfaceBrush}"
                             BorderBrush="{DynamicResource AccentBorderBrush}"
                             BorderThickness="1.5,1.5,1.5,2.2"
                             CornerRadius="18"
@@ -1368,11 +1390,11 @@
                             <TextBlock Text="{DynamicResource Str_DropCardTitle}"
                                        FontSize="14.5"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                        HorizontalAlignment="Center" />
                             <TextBlock Text="{DynamicResource Str_DropCardSubtitle}"
                                        FontSize="12"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        HorizontalAlignment="Center"
                                        Margin="0,4,0,14" />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -1388,7 +1410,7 @@
                     </Border>
 
                     <Border Grid.Row="2"
-                            Background="{StaticResource SurfaceBrush}"
+                            Background="{DynamicResource SurfaceBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}"
                             BorderThickness="1,1,1,2"
                             CornerRadius="16"
@@ -1405,10 +1427,10 @@
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="{DynamicResource Str_ScanDepth}"
                                                FontSize="12"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                VerticalAlignment="Center"
                                                Margin="10,0,6,0" />
-                                    <Border Background="{StaticResource SegmentTrackBrush}"
+                                    <Border Background="{DynamicResource SegmentTrackBrush}"
                                             CornerRadius="14"
                                             Padding="2.5"
                                             Margin="0,0,8,0">
@@ -1431,14 +1453,14 @@
                             <TextBlock Grid.Row="1"
                                        Text="{Binding ScanStatusText}"
                                        FontSize="12"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        Margin="2,0,0,10" />
 
                             <ScrollViewer Grid.Row="2" Focusable="False" FocusVisualStyle="{x:Null}" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding ScanCandidates}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="{StaticResource SurfaceMutedBrush}"
+                                            <Border Background="{DynamicResource SurfaceMutedBrush}"
                                                     BorderBrush="{StaticResource BorderBrushSoft}"
                                                     BorderThickness="1"
                                                     CornerRadius="12"
@@ -1460,14 +1482,14 @@
                                                                Text="{Binding Name}"
                                                                FontSize="13"
                                                                FontWeight="SemiBold"
-                                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                                VerticalAlignment="Center"
                                                                TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Grid.Column="2"
                                                                Text="{Binding Path}"
                                                                FontSize="12"
                                                                FontFamily="Cascadia Mono, Consolas"
-                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                                VerticalAlignment="Center"
                                                                TextTrimming="CharacterEllipsis"
                                                                Margin="8,0" />
@@ -1477,10 +1499,10 @@
                                                             VerticalAlignment="Center">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
-                                                                <Setter Property="Background" Value="{StaticResource SuccessSoftBrush}" />
+                                                                <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding AlreadyExists}" Value="True">
-                                                                        <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+                                                                        <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -1489,11 +1511,11 @@
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
                                                                     <Setter Property="Text" Value="{DynamicResource Str_BadgeNew}" />
-                                                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding AlreadyExists}" Value="True">
                                                                             <Setter Property="Text" Value="{DynamicResource Str_BadgeExists}" />
-                                                                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -1529,14 +1551,14 @@
                         <TextBlock Text="{DynamicResource Str_SettingsTitle}"
                                    FontSize="19"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
                         <TextBlock Text="{DynamicResource Str_SettingsSubtitle}"
                                    FontSize="12"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                    Margin="0,3,0,16" />
 
                         <!-- 卡片 0：界面语言 i18n（实时无重启切换） -->
-                        <Border Background="{StaticResource SurfaceBrush}"
+                        <Border Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{StaticResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
@@ -1544,7 +1566,7 @@
                                 Margin="0,0,0,14">
                             <DockPanel>
                                 <Border DockPanel.Dock="Right"
-                                        Background="{StaticResource SegmentTrackBrush}"
+                                        Background="{DynamicResource SegmentTrackBrush}"
                                         CornerRadius="16"
                                         Padding="3"
                                         VerticalAlignment="Center">
@@ -1563,17 +1585,58 @@
                                     <TextBlock Text="{DynamicResource Str_LangCardTitle}"
                                                FontSize="14"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <TextBlock Text="{DynamicResource Str_LangCardSubtitle}"
                                                FontSize="12"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- 卡片 0b：深浅色外观模式（实时无重启切换） -->
+                        <Border Background="{DynamicResource SurfaceBrush}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}"
+                                BorderThickness="1,1,1,2"
+                                CornerRadius="16"
+                                Padding="18,14"
+                                Margin="0,0,0,14">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right"
+                                        Background="{DynamicResource SegmentTrackBrush}"
+                                        CornerRadius="16"
+                                        Padding="3"
+                                        VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton Content="{DynamicResource Str_ThemeLight}"
+                                                     GroupName="AppThemeMode"
+                                                     Style="{StaticResource SegmentedRadioStyle}"
+                                                     IsChecked="{Binding IsLightTheme, Mode=TwoWay}" />
+                                        <RadioButton Content="{DynamicResource Str_ThemeDark}"
+                                                     GroupName="AppThemeMode"
+                                                     Style="{StaticResource SegmentedRadioStyle}"
+                                                     IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" />
+                                        <RadioButton Content="{DynamicResource Str_ThemeSystem}"
+                                                     GroupName="AppThemeMode"
+                                                     Style="{StaticResource SegmentedRadioStyle}"
+                                                     IsChecked="{Binding IsSystemTheme, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="{DynamicResource Str_ThemeCardTitle}"
+                                               FontSize="14"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{DynamicResource Str_ThemeCardSubtitle}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                Margin="0,2,0,0" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
 
                         <!-- 卡片 1：主题强调色配置 -->
-                        <Border Background="{StaticResource SurfaceBrush}"
+                        <Border Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{StaticResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
@@ -1583,10 +1646,10 @@
                                 <TextBlock Text="{DynamicResource Str_AccentTitle}"
                                            FontSize="14.5"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{DynamicResource Str_AccentSubtitle}"
                                            FontSize="12"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
                                            Margin="0,3,0,14" />
 
                                 <ItemsControl ItemsSource="{Binding AccentPresets}" Margin="0,0,0,14">
@@ -1617,7 +1680,7 @@
                                                         </Border>
                                                         <ControlTemplate.Triggers>
                                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                <Setter TargetName="OuterRing" Property="BorderBrush" Value="{StaticResource TextPrimaryBrush}" />
+                                                                <Setter TargetName="OuterRing" Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
                                                             </DataTrigger>
                                                             <Trigger Property="IsMouseOver" Value="True">
                                                                 <Setter TargetName="OuterRing" Property="Opacity" Value="0.88" />
@@ -1654,7 +1717,7 @@
                         </Border>
 
                         <!-- 卡片 2：Windows Terminal 启动策略 -->
-                        <Border Background="{StaticResource SurfaceBrush}"
+                        <Border Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{StaticResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
@@ -1664,15 +1727,15 @@
                                 <TextBlock Text="{DynamicResource Str_WtTitle}"
                                            FontSize="14.5"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{DynamicResource Str_WtSubtitle}"
                                            FontSize="12"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
                                            Margin="0,3,0,14" />
 
                                 <DockPanel Margin="0,0,0,14">
                                     <Border DockPanel.Dock="Right"
-                                            Background="{StaticResource SegmentTrackBrush}"
+                                            Background="{DynamicResource SegmentTrackBrush}"
                                             CornerRadius="16"
                                             Padding="3">
                                         <StackPanel Orientation="Horizontal">
@@ -1694,10 +1757,10 @@
                                         <TextBlock Text="{DynamicResource Str_DefaultLaunchMode}"
                                                    FontSize="13"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
                                         <TextBlock Text="{DynamicResource Str_DefaultLaunchModeSub}"
                                                    FontSize="11.5"
-                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
                                 </DockPanel>
 
@@ -1712,7 +1775,7 @@
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="{DynamicResource Str_WindowNameLabel}"
                                                    FontSize="12"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    Margin="2,0,0,5" />
                                         <TextBox Text="{Binding DedicatedWindowName, UpdateSourceTrigger=LostFocus}"
                                                  FontFamily="Cascadia Mono, Consolas"
@@ -1721,7 +1784,7 @@
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="{DynamicResource Str_TabTemplateLabel}"
                                                    FontSize="12"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    Margin="2,0,0,5" />
                                         <TextBox Text="{Binding TabTitleTemplate, UpdateSourceTrigger=LostFocus}"
                                                  Style="{StaticResource RoundedInputTextBoxStyle}" />
@@ -1729,7 +1792,7 @@
                                     <StackPanel Grid.Column="4">
                                         <TextBlock Text="{DynamicResource Str_LazygitCmdLabel}"
                                                    FontSize="12"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    Margin="2,0,0,5" />
                                         <TextBox Text="{Binding LazygitCommand, UpdateSourceTrigger=LostFocus}"
                                                  FontFamily="Cascadia Mono, Consolas"
@@ -1740,7 +1803,7 @@
                         </Border>
 
                         <!-- 卡片 3：窗口关闭行为与绿色便携配置 -->
-                        <Border Background="{StaticResource SurfaceBrush}"
+                        <Border Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{StaticResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
@@ -1748,7 +1811,7 @@
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,14">
                                     <Border DockPanel.Dock="Right"
-                                            Background="{StaticResource SegmentTrackBrush}"
+                                            Background="{DynamicResource SegmentTrackBrush}"
                                             CornerRadius="16"
                                             Padding="3">
                                         <StackPanel Orientation="Horizontal">
@@ -1766,10 +1829,10 @@
                                         <TextBlock Text="{DynamicResource Str_CloseActionTitle}"
                                                    FontSize="13.5"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
                                         <TextBlock Text="{DynamicResource Str_CloseActionSub}"
                                                    FontSize="12"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    Margin="0,2,0,0" />
                                     </StackPanel>
                                 </DockPanel>
@@ -1785,11 +1848,11 @@
                                         <TextBlock Text="{DynamicResource Str_PortableConfigTitle}"
                                                    FontSize="13"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
                                         <TextBlock Text="{Binding ConfigFilePath}"
                                                    FontSize="11.5"
                                                    FontFamily="Cascadia Mono, Consolas"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    TextTrimming="CharacterEllipsis"
                                                    Margin="0,2,0,0" />
                                     </StackPanel>
@@ -1802,7 +1865,7 @@
                 <!-- 浮层 1：拖入文件夹提示遮罩 -->
                 <Border x:Name="DropOverlay"
                         Visibility="Collapsed"
-                        Background="#EBFFFFFF"
+                        Background="{DynamicResource DropOverlayBgBrush}"
                         BorderBrush="{DynamicResource AccentBrush}"
                         BorderThickness="2"
                         CornerRadius="18"
@@ -1828,7 +1891,7 @@
                                    HorizontalAlignment="Center" />
                         <TextBlock Text="{DynamicResource Str_DropOverlaySubtitle}"
                                    FontSize="12.5"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                    HorizontalAlignment="Center"
                                    Margin="0,4,0,0" />
                     </StackPanel>
@@ -1845,12 +1908,12 @@
                         IsHitTestVisible="False">
                     <Border.Style>
                         <Style TargetType="Border">
-                            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-                            <Setter Property="BorderBrush" Value="{StaticResource ToastBorderBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource ToastBorderBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsToastWarning}" Value="True">
-                                    <Setter Property="Background" Value="{StaticResource WarnSoftBrush}" />
-                                    <Setter Property="BorderBrush" Value="{StaticResource WarnBorderBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource WarnSoftBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource WarnBorderBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -1862,7 +1925,7 @@
                                     <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsToastWarning}" Value="True">
-                                            <Setter Property="Fill" Value="{StaticResource WarnBrush}" />
+                                            <Setter Property="Fill" Value="{DynamicResource WarnBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -1871,7 +1934,7 @@
                         <TextBlock Text="{Binding ToastMessage}"
                                    FontSize="12.5"
                                    FontWeight="Medium"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
                     </StackPanel>
                 </Border>
             </Grid>

@@ -26,3 +26,10 @@ public enum RepoSortField
     Name = 1,
     Path = 2
 }
+
+public enum AppThemeMode
+{
+    Light = 0,
+    Dark = 1,
+    System = 2
+}

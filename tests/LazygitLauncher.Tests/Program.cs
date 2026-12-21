@@ -214,6 +214,13 @@ RunTest("AccentPaletteGenerator.FromHex_ContrastAndFallback", () =>
 
     var invalid = AccentPaletteGenerator.FromHex("not-a-color");
     AssertEqual(AccentPaletteGenerator.DefaultAccentHex, invalid.PrimaryHex);
+
+    // 深色模式：暗色强调色（如石墨冷蓝）需自动提亮文字强调色，柔底需融入暗底而非纯白
+    var darkSlate = AccentPaletteGenerator.FromHex("#3B526B", isDark: true);
+    var lightSlate = AccentPaletteGenerator.FromHex("#3B526B", isDark: false);
+    AssertTrue(darkSlate.SoftHex != lightSlate.SoftHex, "Dark soft tint must differ from light white-blended tint");
+    AssertTrue(darkSlate.SoftHex.StartsWith("#2", StringComparison.OrdinalIgnoreCase), $"Expected dark soft surface tint, got {darkSlate.SoftHex}");
+    AssertTrue(string.CompareOrdinal(darkSlate.DeepHex, lightSlate.DeepHex) > 0, $"Expected brighter dark text accent ({darkSlate.DeepHex}) than light ({lightSlate.DeepHex})");
 });
 
 // 8. ConfigStore：UTF-8 中文无转义保存、路径去重与损坏 JSON 自动备份恢复
@@ -228,6 +235,7 @@ RunTest("ConfigStore.SaveLoadAndCorruptRecovery", () =>
         var cfg = new AppConfig
         {
             Language = "en-US",
+            ThemeMode = AppThemeMode.Dark,
             AccentColorHex = "#10B981",
             LaunchMode = LaunchWindowMode.NewWindow,
             CloseBehavior = CloseButtonBehavior.Exit,
@@ -248,6 +256,7 @@ RunTest("ConfigStore.SaveLoadAndCorruptRecovery", () =>
 
         var loaded = store.Load();
         AssertEqual("en-US", loaded.Language);
+        AssertEqual(AppThemeMode.Dark, loaded.ThemeMode);
         AssertEqual("#10B981", loaded.AccentColorHex);
         AssertEqual(LaunchWindowMode.NewWindow, loaded.LaunchMode);
         AssertEqual(CloseButtonBehavior.Exit, loaded.CloseBehavior);

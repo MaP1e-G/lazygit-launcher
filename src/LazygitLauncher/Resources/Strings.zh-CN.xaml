@@ -97,6 +97,13 @@
     <sys:String x:Key="Str_SettingsSubtitle">所有设置自动保存至程序同目录 config.json，绿色便携，免安装即拷即用</sys:String>
     <sys:String x:Key="Str_LangCardTitle">界面语言 / Language</sys:String>
     <sys:String x:Key="Str_LangCardSubtitle">实时切换中文或英文界面，无需重启</sys:String>
+    <sys:String x:Key="Str_ThemeCardTitle">外观模式</sys:String>
+    <sys:String x:Key="Str_ThemeCardSubtitle">支持浅色、深色或跟随 Windows 系统主题，并自动调优强调色对比度</sys:String>
+    <sys:String x:Key="Str_ThemeLight">浅色</sys:String>
+    <sys:String x:Key="Str_ThemeDark">深色</sys:String>
+    <sys:String x:Key="Str_ThemeSystem">跟随系统</sys:String>
+    <sys:String x:Key="Str_QuickThemeToDarkTip">切换到深色模式</sys:String>
+    <sys:String x:Key="Str_QuickThemeToLightTip">切换到浅色模式</sys:String>
     <sys:String x:Key="Str_AccentTitle">主题强调色</sys:String>
     <sys:String x:Key="Str_AccentSubtitle">实时替换按钮、开关、胶囊导航与拖选高亮色，自动计算浅底与深字对比度</sys:String>
     <sys:String x:Key="Str_ApplyHex">应用色值</sys:String>

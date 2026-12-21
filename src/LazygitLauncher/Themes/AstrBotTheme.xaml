@@ -9,19 +9,30 @@
     <conv:NullToVisibilityConverter x:Key="NullToVis" />
     <conv:HexToBrushConverter x:Key="HexToBrush" />
 
-    <!-- ==================== AstrBot 浅色圆角基础色板 ==================== -->
+    <!-- ==================== 动态浅/深色基础色板（由 ThemeAccentService 实时更新） ==================== -->
     <SolidColorBrush x:Key="CanvasBgBrush" Color="#F5F7FA" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SurfaceMutedBrush" Color="#F8FAFC" />
     <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#F8FAFD" />
+    <SolidColorBrush x:Key="FolderRowBrush" Color="#F8FAFD" />
+    <SolidColorBrush x:Key="FolderRowHoverBrush" Color="#EFF4FA" />
     <SolidColorBrush x:Key="SegmentTrackBrush" Color="#EFF3F8" />
     <SolidColorBrush x:Key="BorderBrushSoft" Color="#E8EEF5" />
     <SolidColorBrush x:Key="BorderBrushStrong" Color="#DCE5F0" />
     <SolidColorBrush x:Key="BorderHoverBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="CardBottomDepthBrush" Color="#DDE6F0" />
+    <SolidColorBrush x:Key="ToastBorderBrush" Color="#CBD8E8" />
+    <SolidColorBrush x:Key="CheckboxBorderBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="SwitchTrackOffBrush" Color="#D6DFE9" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#D5DEE8" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#B4C3D4" />
+    <SolidColorBrush x:Key="DropOverlayBgBrush" Color="#EBFFFFFF" />
 
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1E293B" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#64748B" />
     <SolidColorBrush x:Key="TextMutedBrush" Color="#94A3B8" />
+    <SolidColorBrush x:Key="NavInactiveBrush" Color="#475569" />
 
     <SolidColorBrush x:Key="DangerBrush" Color="#E05252" />
     <SolidColorBrush x:Key="DangerSoftBrush" Color="#FEF2F2" />
@@ -32,7 +43,7 @@
     <SolidColorBrush x:Key="SuccessBrush" Color="#059669" />
     <SolidColorBrush x:Key="SuccessSoftBrush" Color="#ECFDF5" />
 
-    <!-- ==================== 动态强调色画刷（由 ThemeAccentService 实时更新） ==================== -->
+    <!-- ==================== 动态强调色画刷 ==================== -->
     <SolidColorBrush x:Key="AccentBrush" Color="#2D8CF0" />
     <SolidColorBrush x:Key="AccentDeepBrush" Color="#2573C5" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#287ED8" />
@@ -45,11 +56,7 @@
     <SolidColorBrush x:Key="AccentWatermarkBrush" Color="#172D8CF0" />
     <SolidColorBrush x:Key="AccentOnPrimaryBrush" Color="#FFFFFF" />
 
-    <!-- 轻质底边投影色（零 DirectX 着色器，兼顾精致层次与极速低占用） -->
-    <SolidColorBrush x:Key="CardBottomDepthBrush" Color="#DDE6F0" />
-    <SolidColorBrush x:Key="ToastBorderBrush" Color="#CBD8E8" />
-
-    <!-- ==================== 1. 主强调胶囊按钮（启动等） ==================== -->
+    <!-- ==================== 1. 主强调胶囊按钮 ==================== -->
     <Style x:Key="PrimaryPillButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource AccentOnPrimaryBrush}" />
@@ -58,6 +65,7 @@
         <Setter Property="Padding" Value="18,8" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -85,7 +93,7 @@
         </Setter>
     </Style>
 
-    <!-- ==================== 2. AstrBot 柔色强调胶囊按钮（添加 / 选取反白 / 编辑） ==================== -->
+    <!-- ==================== 2. 柔色强调胶囊按钮 ==================== -->
     <Style x:Key="SoftPillButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource AccentDeepBrush}" />
@@ -94,6 +102,7 @@
         <Setter Property="Padding" Value="14,7" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -121,16 +130,17 @@
         </Setter>
     </Style>
 
-    <!-- ==================== 3. 轻量白底描边胶囊按钮（全选 / 全不选 / 取消） ==================== -->
+    <!-- ==================== 3. 轻量描边胶囊按钮 ==================== -->
     <Style x:Key="GhostPillButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushStrong}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -146,12 +156,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceMutedBrush}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BorderHoverBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceMutedBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
@@ -162,16 +172,17 @@
         </Setter>
     </Style>
 
-    <!-- ==================== 4. AstrBot 同款柔红描边删除胶囊 ==================== -->
+    <!-- ==================== 4. 柔红描边删除胶囊 ==================== -->
     <Style x:Key="DangerOutlinePillButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Padding" Value="10,4" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -187,8 +198,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource DangerSoftBrush}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource DangerBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.82" />
@@ -205,14 +216,15 @@
         <Setter Property="Padding" Value="10,4" />
     </Style>
 
-    <!-- ==================== 6. 圆形图标微按钮（顶栏最小化/展开收缩/排序箭头等） ==================== -->
+    <!-- ==================== 6. 圆形图标微按钮 ==================== -->
     <Style x:Key="IconCircleButtonStyle" TargetType="Button">
         <Setter Property="Width" Value="30" />
         <Setter Property="Height" Value="30" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -225,8 +237,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.78" />
@@ -250,11 +262,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource DangerSoftBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource DangerBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DangerBrush}" />
                             <Setter Property="Foreground" Value="#FFFFFF" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -265,11 +277,12 @@
 
     <!-- ==================== 7. 分段胶囊切换器 RadioButton ==================== -->
     <Style x:Key="SegmentedRadioStyle" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Padding" Value="11,5" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
@@ -283,7 +296,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource AccentDeepBrush}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
@@ -292,7 +305,7 @@
                                 <Condition Property="IsChecked" Value="False" />
                                 <Condition Property="IsMouseOver" Value="True" />
                             </MultiTrigger.Conditions>
-                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -300,13 +313,14 @@
         </Setter>
     </Style>
 
-    <!-- ==================== 8. 左侧可折叠胶囊导航项 RadioButton ==================== -->
+    <!-- ==================== 8. 左侧可折叠胶囊导航项 ==================== -->
     <Style x:Key="NavCapsuleRadioStyle" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="#475569" />
+        <Setter Property="Foreground" Value="{DynamicResource NavInactiveBrush}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Height" Value="40" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <Setter.Value>
@@ -330,8 +344,8 @@
                                 <Condition Property="IsChecked" Value="False" />
                                 <Condition Property="IsMouseOver" Value="True" />
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -339,7 +353,7 @@
         </Setter>
     </Style>
 
-    <!-- ==================== 9. 现代圆角复选框（支持三态：已选 / 未选 / 目录半选） ==================== -->
+    <!-- ==================== 9. 现代圆角三态复选框 ==================== -->
     <Style x:Key="AstrCheckboxStyle" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -352,8 +366,8 @@
                                 Width="19"
                                 Height="19"
                                 CornerRadius="6"
-                                Background="{StaticResource SurfaceBrush}"
-                                BorderBrush="#CBD5E1"
+                                Background="{DynamicResource SurfaceBrush}"
+                                BorderBrush="{DynamicResource CheckboxBorderBrush}"
                                 BorderThickness="1.5"
                                 SnapsToDevicePixels="True">
                             <Grid>
@@ -412,7 +426,7 @@
     <!-- ==================== 9b. 列表表头排序按钮 ==================== -->
     <Style x:Key="TableHeaderSortButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Padding" Value="6,4" />
@@ -433,8 +447,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -442,10 +456,11 @@
         </Setter>
     </Style>
 
-    <!-- ==================== 10. AstrBot 圆润滑动开关（卡片视图） ==================== -->
+    <!-- ==================== 10. 圆润滑动开关 ==================== -->
     <Style x:Key="AstrSwitchStyle" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -453,14 +468,14 @@
                             Width="38"
                             Height="21"
                             CornerRadius="10.5"
-                            Background="#D6DFE9"
+                            Background="{DynamicResource SwitchTrackOffBrush}"
                             SnapsToDevicePixels="True">
                         <Border x:Name="Knob"
                                 Width="17"
                                 Height="17"
                                 CornerRadius="8.5"
                                 Background="#FFFFFF"
-                                BorderBrush="#180F172A"
+                                BorderBrush="#220F172A"
                                 BorderThickness="0.6"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
@@ -483,10 +498,10 @@
 
     <!-- ==================== 11. 圆角文本输入框 ==================== -->
     <Style x:Key="RoundedInputTextBoxStyle" TargetType="TextBox">
-        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushStrong}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}" />
         <Setter Property="BorderThickness" Value="1.5" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Padding" Value="12,7" />
@@ -509,8 +524,8 @@
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceMutedBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceMutedBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -526,12 +541,12 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
                     <Border x:Name="ThumbBd"
-                            Background="#D5DEE8"
+                            Background="{DynamicResource ScrollThumbBrush}"
                             CornerRadius="3.5"
                             Margin="1" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ThumbBd" Property="Background" Value="#B4C3D4" />
+                            <Setter TargetName="ThumbBd" Property="Background" Value="{DynamicResource ScrollThumbHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsDragging" Value="True">
                             <Setter TargetName="ThumbBd" Property="Background" Value="{DynamicResource AccentBrush}" />
