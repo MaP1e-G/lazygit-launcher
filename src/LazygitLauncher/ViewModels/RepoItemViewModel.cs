@@ -118,15 +118,21 @@ public sealed class ScanCandidateViewModel : ObservableObject
 
 public sealed class AccentPresetViewModel : ObservableObject
 {
+    private string _name;
     private bool _isSelected;
 
     public AccentPresetViewModel(string name, string hex)
     {
-        Name = name;
+        _name = name;
         Hex = hex;
     }
 
-    public string Name { get; }
+    public string Name
+    {
+        get => _name;
+        set => SetProperty(ref _name, value);
+    }
+
     public string Hex { get; }
 
     public bool IsSelected

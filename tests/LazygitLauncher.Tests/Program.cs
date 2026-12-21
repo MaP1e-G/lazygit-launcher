@@ -227,11 +227,14 @@ RunTest("ConfigStore.SaveLoadAndCorruptRecovery", () =>
 
         var cfg = new AppConfig
         {
+            Language = "en-US",
             AccentColorHex = "#10B981",
             LaunchMode = LaunchWindowMode.NewWindow,
             CloseBehavior = CloseButtonBehavior.Exit,
             SidebarCollapsed = true,
-            ViewMode = RepoViewMode.Cards,
+            ViewMode = RepoViewMode.Tree,
+            SortField = RepoSortField.Path,
+            SortDescending = true,
             Repositories =
             [
                 new RepoEntry { Name = "标准库", Path = @"D:\Projects\core-lib\", IsChecked = true },
@@ -244,17 +247,21 @@ RunTest("ConfigStore.SaveLoadAndCorruptRecovery", () =>
         AssertTrue(rawText.Contains("标准库"), "Chinese characters should not be unicode-escaped");
 
         var loaded = store.Load();
+        AssertEqual("en-US", loaded.Language);
         AssertEqual("#10B981", loaded.AccentColorHex);
         AssertEqual(LaunchWindowMode.NewWindow, loaded.LaunchMode);
         AssertEqual(CloseButtonBehavior.Exit, loaded.CloseBehavior);
         AssertEqual(true, loaded.SidebarCollapsed);
-        AssertEqual(RepoViewMode.Cards, loaded.ViewMode);
+        AssertEqual(RepoViewMode.Tree, loaded.ViewMode);
+        AssertEqual(RepoSortField.Path, loaded.SortField);
+        AssertEqual(true, loaded.SortDescending);
         AssertEqual(1, loaded.Repositories.Count, "Duplicate case-insensitive path should be deduplicated");
         AssertEqual(@"D:\Projects\core-lib", loaded.Repositories[0].Path);
 
         // 模拟损坏 JSON 恢复
         File.WriteAllText(cfgPath, "{ broken json !!!");
         var recovered = store.Load();
+        AssertEqual("zh-CN", recovered.Language);
         AssertEqual(AccentPaletteGenerator.DefaultAccentHex, recovered.AccentColorHex);
         AssertTrue(File.Exists(cfgPath + ".bak"), "Corrupted config should be backed up to .bak");
     }
@@ -265,6 +272,59 @@ RunTest("ConfigStore.SaveLoadAndCorruptRecovery", () =>
             Directory.Delete(tempDir, recursive: true);
         }
     }
+});
+
+// 9. RepoSortService：名称/路径的自然升序与降序排序（api-2 排在 api-10 前）
+RunTest("RepoSortService.ApplySort_NaturalOrderAscAndDesc", () =>
+{
+    var repos = new List<RepoEntry>
+    {
+        new() { Id = "1", Name = "api-10", Path = @"D:\B\api-10" },
+        new() { Id = "2", Name = "api-2", Path = @"D:\A\api-2" },
+        new() { Id = "3", Name = "core-lib", Path = @"D:\C\core-lib" },
+    };
+
+    var byNameAsc = RepoSortService.ApplySort(repos, RepoSortField.Name, false, r => r.Name, r => r.Path);
+    AssertEqual("api-2", byNameAsc[0].Name);
+    AssertEqual("api-10", byNameAsc[1].Name);
+    AssertEqual("core-lib", byNameAsc[2].Name);
+
+    var byNameDesc = RepoSortService.ApplySort(repos, RepoSortField.Name, true, r => r.Name, r => r.Path);
+    AssertEqual("core-lib", byNameDesc[0].Name);
+    AssertEqual("api-10", byNameDesc[1].Name);
+    AssertEqual("api-2", byNameDesc[2].Name);
+
+    var byPathDesc = RepoSortService.ApplySort(repos, RepoSortField.Path, true, r => r.Name, r => r.Path);
+    AssertEqual(@"D:\C\core-lib", byPathDesc[0].Path);
+    AssertEqual(@"D:\B\api-10", byPathDesc[1].Path);
+    AssertEqual(@"D:\A\api-2", byPathDesc[2].Path);
+});
+
+// 10. RepoTreeBuilder：紧凑文件夹合并与多分支层次展开
+RunTest("RepoTreeBuilder.Build_CompactsSingleChildChainsAndBranchesCleanly", () =>
+{
+    var repos = new List<RepoEntry>
+    {
+        new() { Id = "1", Name = "core-lib", Path = @"D:\Projects\Apps\core-lib" },
+        new() { Id = "2", Name = "billing-pkg", Path = @"D:\Projects\Apps\billing-pkg" },
+        new() { Id = "3", Name = "app-demo", Path = @"D:\Projects\Client\app-demo" },
+        new() { Id = "4", Name = "ToolA", Path = @"C:\Tools\ToolA" },
+    };
+
+    var roots = RepoTreeBuilder.Build(repos, RepoSortField.Name, sortDescending: false);
+
+    // 2 个顶层分支：C:\Tools 与 D:\Projects
+    AssertEqual(2, roots.Count, $"Expected 2 roots, got {roots.Count}");
+    AssertEqual(@"C:\Tools", roots[0].Label);
+    AssertEqual(1, roots[0].Children.Count);
+    AssertEqual("ToolA", roots[0].Children[0].Label);
+
+    AssertEqual(@"D:\Projects", roots[1].Label);
+    AssertEqual(2, roots[1].Children.Count);
+    AssertEqual("Client", roots[1].Children[0].Label);
+    AssertEqual("Apps", roots[1].Children[1].Label);
+    AssertEqual("billing-pkg", roots[1].Children[1].Children[0].Label);
+    AssertEqual("core-lib", roots[1].Children[1].Children[1].Label);
 });
 
 Console.WriteLine($"--- Result: {passed} passed, {failed} failed ---");

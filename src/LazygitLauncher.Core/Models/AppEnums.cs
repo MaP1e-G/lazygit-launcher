@@ -16,5 +16,13 @@ public enum CloseButtonBehavior
 public enum RepoViewMode
 {
     List = 0,
-    Cards = 1
+    Cards = 1,
+    Tree = 2
+}
+
+public enum RepoSortField
+{
+    Manual = 0,
+    Name = 1,
+    Path = 2
 }

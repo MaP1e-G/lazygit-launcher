@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
@@ -9,6 +8,10 @@ public sealed class TrayIconService : IDisposable
 {
     private readonly WinForms.NotifyIcon _notifyIcon;
     private readonly Drawing.Icon _icon;
+    private readonly WinForms.ToolStripMenuItem _showItem;
+    private readonly WinForms.ToolStripMenuItem _launchItem;
+    private readonly WinForms.ToolStripMenuItem _exitItem;
+    private int _lastCheckedCount;
     private bool _disposed;
 
     public event Action? ShowRequested;
@@ -19,11 +22,15 @@ public sealed class TrayIconService : IDisposable
     {
         _icon = LoadEmbeddedIcon();
 
+        _showItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => ShowRequested?.Invoke());
+        _launchItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => LaunchRequested?.Invoke());
+        _exitItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => ExitRequested?.Invoke());
+
         var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add("显示主窗口", null, (_, _) => ShowRequested?.Invoke());
-        menu.Items.Add("立即启动已勾选仓库", null, (_, _) => LaunchRequested?.Invoke());
+        menu.Items.Add(_showItem);
+        menu.Items.Add(_launchItem);
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("退出 Lazygit Launcher", null, (_, _) => ExitRequested?.Invoke());
+        menu.Items.Add(_exitItem);
 
         _notifyIcon = new WinForms.NotifyIcon
         {
@@ -42,18 +49,33 @@ public sealed class TrayIconService : IDisposable
         };
 
         _notifyIcon.DoubleClick += (_, _) => ShowRequested?.Invoke();
+
+        RefreshLocalization();
+        LocalizationService.LanguageChanged += OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged(string _) => RefreshLocalization();
+
+    public void RefreshLocalization()
+    {
+        if (_disposed) return;
+        _showItem.Text = LocalizationService.Get("Str_TrayShow", "Show Window");
+        _launchItem.Text = LocalizationService.Get("Str_TrayLaunch", "Launch Checked Repos");
+        _exitItem.Text = LocalizationService.Get("Str_TrayExit", "Exit Lazygit Launcher");
+        UpdateTooltip(_lastCheckedCount);
     }
 
     public void Show(bool showHintTip = false)
     {
         if (_disposed) return;
+        RefreshLocalization();
         _notifyIcon.Visible = true;
         if (showHintTip)
         {
             _notifyIcon.ShowBalloonTip(
                 2200,
-                "Lazygit Launcher 已最小化到托盘",
-                "点击托盘图标可随时恢复窗口，右键可直接启动或退出。",
+                LocalizationService.Get("Str_TrayBalloonTitle", "Lazygit Launcher"),
+                LocalizationService.Get("Str_TrayBalloonBody", "Click the tray icon to restore."),
                 WinForms.ToolTipIcon.None);
         }
     }
@@ -66,11 +88,11 @@ public sealed class TrayIconService : IDisposable
 
     public void UpdateTooltip(int checkedCount)
     {
+        _lastCheckedCount = checkedCount;
         if (_disposed) return;
         var text = checkedCount > 0
-            ? $"Lazygit Launcher (已勾选 {checkedCount} 个仓库)"
+            ? LocalizationService.Format("Str_TrayTipCountFmt", checkedCount)
             : "Lazygit Launcher";
-        // NotifyIcon.Text 上限 63 字符
         _notifyIcon.Text = text.Length <= 63 ? text : text[..63];
     }
 
@@ -98,6 +120,7 @@ public sealed class TrayIconService : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        LocalizationService.LanguageChanged -= OnLanguageChanged;
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
         _icon.Dispose();

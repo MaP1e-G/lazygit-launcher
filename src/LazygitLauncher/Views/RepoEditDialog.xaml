@@ -1,7 +1,7 @@
 <Window x:Class="LazygitLauncher.Views.RepoEditDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="配置仓库"
+        Title="Lazygit Launcher"
         Width="470"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
@@ -29,7 +29,7 @@
                 <Button DockPanel.Dock="Right"
                         Style="{StaticResource IconCircleButtonStyle}"
                         Click="CancelButton_Click"
-                        ToolTip="关闭">
+                        ToolTip="{DynamicResource Str_CloseTip}">
                     <Path Data="M 3 3 L 11 11 M 11 3 L 3 11"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                           StrokeThickness="1.7"
@@ -39,11 +39,11 @@
                 </Button>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="DialogTitleText"
-                               Text="添加本地 Git 仓库"
+                               Text="{DynamicResource Str_DialogAddTitle}"
                                FontSize="16"
                                FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}" />
-                    <TextBlock Text="显示名称将同时作为 Windows Terminal 标签页前缀"
+                    <TextBlock Text="{DynamicResource Str_DialogSubtitle}"
                                FontSize="12"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                Margin="0,3,0,0" />
@@ -52,7 +52,7 @@
 
             <!-- 显示名称 -->
             <StackPanel Grid.Row="1" Margin="0,0,0,14">
-                <TextBlock Text="显示名称"
+                <TextBlock Text="{DynamicResource Str_DialogNameLabel}"
                            FontSize="12.5"
                            FontWeight="SemiBold"
                            Foreground="{StaticResource TextSecondaryBrush}"
@@ -63,7 +63,7 @@
 
             <!-- 本地路径 -->
             <StackPanel Grid.Row="2" Margin="0,0,0,20">
-                <TextBlock Text="本地仓库路径"
+                <TextBlock Text="{DynamicResource Str_DialogPathLabel}"
                            FontSize="12.5"
                            FontWeight="SemiBold"
                            Foreground="{StaticResource TextSecondaryBrush}"
@@ -78,7 +78,7 @@
                              FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
                              Style="{StaticResource RoundedInputTextBoxStyle}" />
                     <Button Grid.Column="1"
-                            Content="浏览…"
+                            Content="{DynamicResource Str_DialogBrowse}"
                             Margin="8,0,0,0"
                             Padding="14,7"
                             Style="{StaticResource SoftPillButtonStyle}"
@@ -93,14 +93,14 @@
 
             <!-- 底部按钮 -->
             <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="取消"
+                <Button Content="{DynamicResource Str_DialogCancel}"
                         Style="{StaticResource GhostPillButtonStyle}"
                         Padding="18,7"
                         Margin="0,0,8,0"
                         IsCancel="True"
                         Click="CancelButton_Click" />
                 <Button x:Name="SaveButton"
-                        Content="确认添加"
+                        Content="{DynamicResource Str_DialogSaveAdd}"
                         Style="{StaticResource PrimaryPillButtonStyle}"
                         Padding="20,7"
                         IsDefault="True"

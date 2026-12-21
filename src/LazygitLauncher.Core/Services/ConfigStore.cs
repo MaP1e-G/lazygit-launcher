@@ -66,6 +66,9 @@ public sealed class ConfigStore
     private static void Sanitize(AppConfig config)
     {
         config.Repositories ??= [];
+        config.Language = string.Equals(config.Language, "en-US", StringComparison.OrdinalIgnoreCase)
+            ? "en-US"
+            : "zh-CN";
         config.AccentColorHex = AccentPaletteGenerator.TryNormalizeHex(config.AccentColorHex, out var normHex)
             ? normHex
             : AccentPaletteGenerator.DefaultAccentHex;

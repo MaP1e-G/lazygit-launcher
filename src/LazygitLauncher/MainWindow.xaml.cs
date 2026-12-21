@@ -9,7 +9,6 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using LazygitLauncher.Core.Models;
-using LazygitLauncher.Core.Services;
 using LazygitLauncher.Services;
 using LazygitLauncher.ViewModels;
 using LazygitLauncher.Views;
@@ -29,9 +28,11 @@ public partial class MainWindow : Window
     private bool _allowRealExit;
     private bool _trayHintShownOnce;
 
-    // 列表划选状态
+    // 列表与树状视图划选状态
     private bool _isListSwiping;
     private int _listSwipeAnchorIndex = -1;
+    private bool _isTreeSwiping;
+    private int _treeSwipeAnchorIndex = -1;
     private string? _lastAnchorId;
 
     // 卡片框选状态
@@ -91,7 +92,7 @@ public partial class MainWindow : Window
         }
         catch
         {
-            // Windows 10 等不支持此属性时静默忽略
+            // Ignore on older Windows builds
         }
     }
 
@@ -100,7 +101,6 @@ public partial class MainWindow : Window
 
     private void MainWindow_StateChanged(object? sender, EventArgs e)
     {
-        // 最大化时补偿 Windows 无边框窗口的 7px 边缘溢出
         RootGrid.Margin = WindowState == WindowState.Maximized
             ? new Thickness(7)
             : new Thickness(0);
@@ -157,7 +157,7 @@ public partial class MainWindow : Window
         Close();
     }
 
-    // ==================== 侧边胶囊导航栏展开/收缩动画 ====================
+    // ==================== 侧边栏伸缩与卡片自适应 ====================
     private void AnimateSidebar(bool collapsed)
     {
         var targetWidth = collapsed ? SidebarCollapsedWidth : SidebarExpandedWidth;
@@ -172,7 +172,7 @@ public partial class MainWindow : Window
 
     private void CardsScrollViewer_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        var avail = e.NewSize.Width - 10; // 预留滚动条与边距
+        var avail = e.NewSize.Width - 10;
         if (avail < 220) return;
         const double gap = 12;
         var cols = avail >= 1040 ? 4 : avail >= 660 ? 3 : 2;
@@ -189,6 +189,43 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    // ==================== 表头排序与树状展开控制 ====================
+    private void SortByNameButton_Click(object sender, RoutedEventArgs e) => _vm.ToggleSort(RepoSortField.Name);
+    private void SortByPathButton_Click(object sender, RoutedEventArgs e) => _vm.ToggleSort(RepoSortField.Path);
+
+    private void ExpandAllTreeButton_Click(object sender, RoutedEventArgs e) => _vm.ExpandAllTreeFolders();
+    private void CollapseAllTreeButton_Click(object sender, RoutedEventArgs e) => _vm.CollapseAllTreeFolders();
+
+    private void ToggleTreeFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: TreeRowViewModel folder })
+        {
+            _vm.ToggleTreeFolder(folder);
+        }
+    }
+
+    private void TreeFolderRow_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (IsInteractiveChild(e.OriginalSource as DependencyObject))
+        {
+            return;
+        }
+
+        if (sender is FrameworkElement { Tag: TreeRowViewModel folder } && folder.IsFolder)
+        {
+            _vm.ToggleTreeFolder(folder);
+            e.Handled = true;
+        }
+    }
+
+    private void OpenTreeFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string path })
+        {
+            _vm.OpenDirectoryPathInExplorer(path);
+        }
+    }
 
     // ==================== 仓库操作与启动 ====================
     private void AddRepoButton_Click(object sender, RoutedEventArgs e)
@@ -255,7 +292,7 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "选择要扫描 .git 仓库的父目录",
+            Title = LocalizationService.Get("Str_ScanDialogTitle", "Select parent folder to scan"),
             Multiselect = false
         };
 
@@ -375,34 +412,11 @@ public partial class MainWindow : Window
         var idx = visible.IndexOf(rowItem);
         if (idx < 0) return;
 
-        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-
-        if (shift && _lastAnchorId is not null)
+        if (TryHandleModifierMultiSelect(visible, rowItem, idx))
         {
-            var anchorIdx = IndexOfId(visible, _lastAnchorId);
-            if (anchorIdx >= 0)
-            {
-                var set = ctrl
-                    ? visible.Where(v => v.IsHighlighted).Select(v => v.Id).ToHashSet()
-                    : new HashSet<string>();
-                var lo = Math.Min(anchorIdx, idx);
-                var hi = Math.Max(anchorIdx, idx);
-                for (var i = lo; i <= hi; i++) set.Add(visible[i].Id);
-                _vm.SetHighlightedIds(set);
-                return;
-            }
-        }
-
-        if (ctrl)
-        {
-            rowItem.IsHighlighted = !rowItem.IsHighlighted;
-            _lastAnchorId = rowItem.Id;
-            _vm.NotifyHighlightProperties();
             return;
         }
 
-        // 普通左键按住：启动顺滑上下划选区间
         _isListSwiping = true;
         _listSwipeAnchorIndex = idx;
         _lastAnchorId = rowItem.Id;
@@ -448,6 +462,119 @@ public partial class MainWindow : Window
         }
     }
 
+    // ==================== 树状视图：跨文件夹顺滑上下划选仓库高亮 ====================
+    private void TreeArea_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (IsInteractiveChild(e.OriginalSource as DependencyObject))
+        {
+            return;
+        }
+
+        // 若点在文件夹分组行上，交由文件夹行处理展开/折叠，不触发划选
+        if (FindTreeFolderRowFromSource(e.OriginalSource as DependencyObject) is not null)
+        {
+            return;
+        }
+
+        var rowItem = FindRepoItemFromSource(e.OriginalSource as DependencyObject);
+        if (rowItem is null)
+        {
+            _vm.ClearHighlights();
+            return;
+        }
+
+        var treeRepoSequence = GetExpandedTreeRepoOrder();
+        var idx = treeRepoSequence.IndexOf(rowItem);
+        if (idx < 0) return;
+
+        if (TryHandleModifierMultiSelect(treeRepoSequence, rowItem, idx))
+        {
+            return;
+        }
+
+        _isTreeSwiping = true;
+        _treeSwipeAnchorIndex = idx;
+        _lastAnchorId = rowItem.Id;
+        _vm.SetHighlightedIds(new HashSet<string> { rowItem.Id });
+        TreeScrollViewer.CaptureMouse();
+    }
+
+    private void TreeArea_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isTreeSwiping || e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        var pos = e.GetPosition(TreeScrollViewer);
+        var hit = VisualTreeHelper.HitTest(TreeScrollViewer, pos);
+        var hovered = FindRepoItemFromSource(hit?.VisualHit);
+        if (hovered is null) return;
+
+        var treeRepoSequence = GetExpandedTreeRepoOrder();
+        var curIdx = treeRepoSequence.IndexOf(hovered);
+        if (curIdx < 0 || _treeSwipeAnchorIndex < 0) return;
+
+        var lo = Math.Min(_treeSwipeAnchorIndex, curIdx);
+        var hi = Math.Max(_treeSwipeAnchorIndex, curIdx);
+        var range = new HashSet<string>();
+        for (var i = lo; i <= hi; i++)
+        {
+            range.Add(treeRepoSequence[i].Id);
+        }
+
+        _vm.SetHighlightedIds(range);
+    }
+
+    private void TreeArea_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isTreeSwiping) return;
+        _isTreeSwiping = false;
+        _treeSwipeAnchorIndex = -1;
+        if (TreeScrollViewer.IsMouseCaptured)
+        {
+            TreeScrollViewer.ReleaseMouseCapture();
+        }
+    }
+
+    private List<RepoItemViewModel> GetExpandedTreeRepoOrder() =>
+        _vm.VisibleTreeRows
+            .Where(r => r.IsRepo && r.Repo is not null)
+            .Select(r => r.Repo!)
+            .ToList();
+
+    private bool TryHandleModifierMultiSelect(IList<RepoItemViewModel> sequence, RepoItemViewModel clicked, int idx)
+    {
+        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+
+        if (shift && _lastAnchorId is not null)
+        {
+            var anchorIdx = IndexOfId(sequence, _lastAnchorId);
+            if (anchorIdx >= 0)
+            {
+                var set = ctrl
+                    ? sequence.Where(v => v.IsHighlighted).Select(v => v.Id).ToHashSet()
+                    : new HashSet<string>();
+                var lo = Math.Min(anchorIdx, idx);
+                var hi = Math.Max(anchorIdx, idx);
+                for (var i = lo; i <= hi; i++) set.Add(sequence[i].Id);
+                _vm.SetHighlightedIds(set);
+                return true;
+            }
+        }
+
+        if (ctrl)
+        {
+            clicked.IsHighlighted = !clicked.IsHighlighted;
+            _lastAnchorId = clicked.Id;
+            _vm.NotifyHighlightProperties();
+            return true;
+        }
+
+        return false;
+    }
+
     // ==================== 卡片视图：鼠标自由拉框 + 点选高亮 ====================
     private void CardsStage_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -463,30 +590,11 @@ public partial class MainWindow : Window
         var clickedCard = FindRepoItemFromSource(e.OriginalSource as DependencyObject);
         var visible = _vm.VisibleRepositories;
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
 
         if (clickedCard is not null)
         {
-            if (ctrl)
-            {
-                clickedCard.IsHighlighted = !clickedCard.IsHighlighted;
-                _lastAnchorId = clickedCard.Id;
-                _vm.NotifyHighlightProperties();
-            }
-            else if (shift && _lastAnchorId is not null)
-            {
-                var a = IndexOfId(visible, _lastAnchorId);
-                var b = visible.IndexOf(clickedCard);
-                if (a >= 0 && b >= 0)
-                {
-                    var lo = Math.Min(a, b);
-                    var hi = Math.Max(a, b);
-                    var set = new HashSet<string>();
-                    for (var i = lo; i <= hi; i++) set.Add(visible[i].Id);
-                    _vm.SetHighlightedIds(set);
-                }
-            }
-            else
+            var idx = visible.IndexOf(clickedCard);
+            if (!TryHandleModifierMultiSelect(visible, clickedCard, idx))
             {
                 _lastAnchorId = clickedCard.Id;
                 _vm.SetHighlightedIds(new HashSet<string> { clickedCard.Id });
@@ -556,7 +664,7 @@ public partial class MainWindow : Window
             }
             catch
             {
-                // Ignore if element is temporarily detached
+                // Ignore detached visual
             }
         }
 
@@ -600,6 +708,22 @@ public partial class MainWindow : Window
             if (cur is FrameworkElement { Tag: RepoItemViewModel item })
             {
                 return item;
+            }
+
+            cur = VisualTreeHelper.GetParent(cur);
+        }
+
+        return null;
+    }
+
+    private static TreeRowViewModel? FindTreeFolderRowFromSource(DependencyObject? source)
+    {
+        var cur = source;
+        while (cur is not null)
+        {
+            if (cur is FrameworkElement { Tag: TreeRowViewModel row } && row.IsFolder)
+            {
+                return row;
             }
 
             cur = VisualTreeHelper.GetParent(cur);

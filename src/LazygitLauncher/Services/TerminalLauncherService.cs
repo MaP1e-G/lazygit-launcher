@@ -19,8 +19,8 @@ public static class TerminalLauncherService
         if (plan.ValidRepos.Count == 0)
         {
             var msg = plan.MissingRepos.Count > 0
-                ? $"已勾选的 {plan.MissingRepos.Count} 个仓库路径均不存在，请检查路径。"
-                : "请至少勾选 1 个仓库后再启动。";
+                ? LocalizationService.Format("Str_ToastLaunchAllMissingFmt", plan.MissingRepos.Count)
+                : LocalizationService.Get("Str_ToastLaunchNone", "Please check at least 1 repository.");
             return new LaunchExecutionResult(false, 0, plan.MissingRepos, msg, string.Empty);
         }
 
@@ -41,7 +41,7 @@ public static class TerminalLauncherService
                 false,
                 0,
                 plan.MissingRepos,
-                $"无法拉起 Windows Terminal (wt.exe)：{ex.Message}",
+                LocalizationService.Format("Str_ToastLaunchErrorFmt", ex.Message),
                 plan.Arguments);
         }
     }

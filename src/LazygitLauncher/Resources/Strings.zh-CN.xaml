@@ -1,0 +1,188 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- 顶栏与窗口 -->
+    <sys:String x:Key="Str_ModeAppend">追加专属</sys:String>
+    <sys:String x:Key="Str_ModeNew">新开窗口</sys:String>
+    <sys:String x:Key="Str_ModeTooltip">选择 Windows Terminal 拉起行为（追加模式固定追加至专属窗口，多终端并存不误插）</sys:String>
+    <sys:String x:Key="Str_Minimize">最小化</sys:String>
+    <sys:String x:Key="Str_MaximizeRestore">最大化 / 还原</sys:String>
+
+    <!-- 左侧胶囊导航 -->
+    <sys:String x:Key="Str_SidebarCollapseTip">收起侧边导航栏</sys:String>
+    <sys:String x:Key="Str_SidebarExpandTip">展开侧边导航栏</sys:String>
+    <sys:String x:Key="Str_NavRepos">仓库列表</sys:String>
+    <sys:String x:Key="Str_NavImport">导入与扫描</sys:String>
+    <sys:String x:Key="Str_NavSettings">外观与设置</sys:String>
+    <sys:String x:Key="Str_SummaryChecked">已勾选</sys:String>
+    <sys:String x:Key="Str_SummaryCloseAction">关闭按钮</sys:String>
+    <sys:String x:Key="Str_CollapsedCheckedTipFmt">已勾选：{0} 个仓库</sys:String>
+
+    <!-- 仓库主页面 -->
+    <sys:String x:Key="Str_ReposTitle">本地仓库</sys:String>
+    <sys:String x:Key="Str_ReposSubtitle">筛选与拖拉反白，一键以多标签页打开 Lazygit</sys:String>
+    <sys:String x:Key="Str_ViewList">列表</sys:String>
+    <sys:String x:Key="Str_ViewCards">卡片</sys:String>
+    <sys:String x:Key="Str_ViewTree">树状</sys:String>
+    <sys:String x:Key="Str_Add">添加</sys:String>
+    <sys:String x:Key="Str_LaunchFmt">启动 ({0})</sys:String>
+    <sys:String x:Key="Str_SearchPlaceholder">筛选仓库名称或路径（例如 api- / web-，可随时拖入文件夹）…</sys:String>
+    <sys:String x:Key="Str_ClearSearchTip">清空筛选</sys:String>
+    <sys:String x:Key="Str_SelectAll">全选</sys:String>
+    <sys:String x:Key="Str_DeselectAll">全不选</sys:String>
+    <sys:String x:Key="Str_InvertSelection">选取反白</sys:String>
+    <sys:String x:Key="Str_InvertSelectionCountFmt">选取反白 ({0})</sys:String>
+    <sys:String x:Key="Str_InvertTooltip">若拖拉高亮了部分项目则仅反白高亮项；否则反白全部当前可见项目</sys:String>
+    <sys:String x:Key="Str_ClearHighlightEsc">清除高亮 (Esc)</sys:String>
+    <sys:String x:Key="Str_HighlightBannerFmt">已拖选高亮 {0} 项 — 此时点击「选取反白」将仅翻转这 {0} 项</sys:String>
+    <sys:String x:Key="Str_HintDefaultFmt">按住鼠标左键拖拉/框选项目可局部反白，未拖选则反白全部可见项 · 共 {0} 项</sys:String>
+    <sys:String x:Key="Str_HintFilteredFmt">筛选结果 {0} / {1} 项</sys:String>
+    <sys:String x:Key="Str_HintHiddenCheckedFmt">（另有 {0} 个已勾选项被筛选隐藏，启动时仍会一并打开）</sys:String>
+
+    <!-- 列表表头与行操作 -->
+    <sys:String x:Key="Str_ColName">名称</sys:String>
+    <sys:String x:Key="Str_ColPath">路径</sys:String>
+    <sys:String x:Key="Str_ColActions">操作</sys:String>
+    <sys:String x:Key="Str_SortHeaderTip">点击按升序 / 降序排序</sys:String>
+    <sys:String x:Key="Str_InvalidBadgeShort">失效</sys:String>
+    <sys:String x:Key="Str_InvalidBadgeFull">路径失效</sys:String>
+    <sys:String x:Key="Str_InvalidPathTip">该本地目录不存在，启动时会自动跳过</sys:String>
+    <sys:String x:Key="Str_OpenInExplorerTip">在资源管理器中打开</sys:String>
+    <sys:String x:Key="Str_MoveUpTip">上移</sys:String>
+    <sys:String x:Key="Str_MoveDownTip">下移</sys:String>
+    <sys:String x:Key="Str_MovePrevTip">前移</sys:String>
+    <sys:String x:Key="Str_MoveNextTip">后移</sys:String>
+    <sys:String x:Key="Str_Edit">编辑</sys:String>
+    <sys:String x:Key="Str_Delete">删除</sys:String>
+
+    <!-- 空态 -->
+    <sys:String x:Key="Str_EmptyTitle">暂无匹配的本地 Git 仓库</sys:String>
+    <sys:String x:Key="Str_EmptySubtitle">可以直接把仓库文件夹拖进窗口，或点击下方按钮添加与批量扫描</sys:String>
+    <sys:String x:Key="Str_AddSingleRepo">添加单个仓库</sys:String>
+    <sys:String x:Key="Str_ScanParentGit">扫描父目录 .git</sys:String>
+
+    <!-- 树状视图 -->
+    <sys:String x:Key="Str_TreeHeaderTitle">文件夹层次视图</sys:String>
+    <sys:String x:Key="Str_TreeHeaderHint">按路径层级归类展开，勾选目录可批量勾选/取消其下全部仓库</sys:String>
+    <sys:String x:Key="Str_TreeExpandAll">全部展开</sys:String>
+    <sys:String x:Key="Str_TreeCollapseAll">全部折叠</sys:String>
+    <sys:String x:Key="Str_TreeFolderCheckedFmt">{0}/{1}</sys:String>
+
+    <!-- 导入与扫描页 -->
+    <sys:String x:Key="Str_ImportTitle">导入与目录扫描</sys:String>
+    <sys:String x:Key="Str_ImportSubtitle">拖入文件夹或选择父目录自动发现其中的 .git 仓库（自动跳过重复项与构建缓存目录）</sys:String>
+    <sys:String x:Key="Str_DropCardTitle">将本地仓库文件夹直接拖放到窗口任意位置</sys:String>
+    <sys:String x:Key="Str_DropCardSubtitle">支持一次拖入多个仓库文件夹，默认使用文件夹名作为显示名与终端标签名</sys:String>
+    <sys:String x:Key="Str_PickSingleFolder">选择单个文件夹</sys:String>
+    <sys:String x:Key="Str_PickParentScan">选择父目录扫描 .git</sys:String>
+    <sys:String x:Key="Str_ScanDepth">深度</sys:String>
+    <sys:String x:Key="Str_Depth1">1层</sys:String>
+    <sys:String x:Key="Str_Depth2">2层</sys:String>
+    <sys:String x:Key="Str_Depth3">3层</sys:String>
+    <sys:String x:Key="Str_Depth4">4层</sys:String>
+    <sys:String x:Key="Str_Rescan">重新扫描</sys:String>
+    <sys:String x:Key="Str_ImportCheckedBtn">导入已勾选仓库</sys:String>
+    <sys:String x:Key="Str_BadgeNew">新发现</sys:String>
+    <sys:String x:Key="Str_BadgeExists">已存在</sys:String>
+    <sys:String x:Key="Str_ScanIdle">选择父目录后自动递归发现其中的 .git 仓库</sys:String>
+    <sys:String x:Key="Str_ScanningFmt">正在扫描 {0}（深度 {1} 层）…</sys:String>
+    <sys:String x:Key="Str_ScanNoneFmt">未在 {0}（{1} 层内）发现 .git 仓库</sys:String>
+    <sys:String x:Key="Str_ScanFoundFmt">共发现 {0} 个 Git 仓库，其中 {1} 个为新仓库（已自动排除重复项）</sys:String>
+    <sys:String x:Key="Str_ScanFailedFmt">扫描失败：{0}</sys:String>
+    <sys:String x:Key="Str_ScanDialogTitle">选择要扫描 .git 仓库的父目录</sys:String>
+
+    <!-- 设置页 -->
+    <sys:String x:Key="Str_SettingsTitle">外观与偏好设置</sys:String>
+    <sys:String x:Key="Str_SettingsSubtitle">所有设置自动保存至程序同目录 config.json，绿色便携，免安装即拷即用</sys:String>
+    <sys:String x:Key="Str_LangCardTitle">界面语言 / Language</sys:String>
+    <sys:String x:Key="Str_LangCardSubtitle">实时切换中文或英文界面，无需重启</sys:String>
+    <sys:String x:Key="Str_AccentTitle">主题强调色</sys:String>
+    <sys:String x:Key="Str_AccentSubtitle">实时替换按钮、开关、胶囊导航与拖选高亮色，自动计算浅底与深字对比度</sys:String>
+    <sys:String x:Key="Str_ApplyHex">应用色值</sys:String>
+    <sys:String x:Key="Str_CustomColorPicker">自定义取色板…</sys:String>
+    <sys:String x:Key="Str_WtTitle">Windows Terminal 启动策略</sys:String>
+    <sys:String x:Key="Str_WtSubtitle">控制点击启动时如何打开或复用终端窗口，以及标签页命名与命令路径</sys:String>
+    <sys:String x:Key="Str_DefaultLaunchMode">默认启动窗口模式</sys:String>
+    <sys:String x:Key="Str_DefaultLaunchModeSub">专属窗口会在多终端并存时准确找回同一 Lazygit 窗口</sys:String>
+    <sys:String x:Key="Str_ModeAppendFull">追加专属窗口</sys:String>
+    <sys:String x:Key="Str_ModeNewFull">新开窗口</sys:String>
+    <sys:String x:Key="Str_ModeActiveFull">当前活跃窗口</sys:String>
+    <sys:String x:Key="Str_WindowNameLabel">专属窗口标识 (-w)</sys:String>
+    <sys:String x:Key="Str_TabTemplateLabel">标签页标题模板</sys:String>
+    <sys:String x:Key="Str_LazygitCmdLabel">Lazygit 命令 / 路径</sys:String>
+    <sys:String x:Key="Str_CloseActionTitle">点击窗口关闭按钮 (×) 时</sys:String>
+    <sys:String x:Key="Str_CloseActionSub">最小化缩入右下角系统托盘后，点击托盘图标或再次双击程序均可唤回</sys:String>
+    <sys:String x:Key="Str_CloseToTray">最小化缩入托盘</sys:String>
+    <sys:String x:Key="Str_CloseExit">直接退出</sys:String>
+    <sys:String x:Key="Str_CloseToTrayShort">缩入托盘</sys:String>
+    <sys:String x:Key="Str_CloseExitShort">直接退出</sys:String>
+    <sys:String x:Key="Str_CloseTipTray">关闭（当前配置：最小化缩入托盘）</sys:String>
+    <sys:String x:Key="Str_CloseTipExit">关闭（当前配置：直接退出）</sys:String>
+    <sys:String x:Key="Str_PortableConfigTitle">绿色便携配置文件路径</sys:String>
+    <sys:String x:Key="Str_OpenConfigDir">打开所在目录</sys:String>
+
+    <!-- 拖放遮罩 -->
+    <sys:String x:Key="Str_DropOverlayTitle">松开鼠标即可导入本地仓库文件夹</sys:String>
+    <sys:String x:Key="Str_DropOverlaySubtitle">自动去重，支持一次拖入多个仓库目录</sys:String>
+
+    <!-- 编辑/新增弹窗 -->
+    <sys:String x:Key="Str_DialogAddTitle">添加本地 Git 仓库</sys:String>
+    <sys:String x:Key="Str_DialogEditTitle">编辑仓库配置</sys:String>
+    <sys:String x:Key="Str_DialogSubtitle">显示名称将同时作为 Windows Terminal 标签页前缀</sys:String>
+    <sys:String x:Key="Str_DialogNameLabel">显示名称</sys:String>
+    <sys:String x:Key="Str_DialogPathLabel">本地仓库路径</sys:String>
+    <sys:String x:Key="Str_DialogBrowse">浏览…</sys:String>
+    <sys:String x:Key="Str_DialogBrowseTitle">选择本地 Git 仓库文件夹</sys:String>
+    <sys:String x:Key="Str_DialogCancel">取消</sys:String>
+    <sys:String x:Key="Str_DialogSaveAdd">添加并勾选</sys:String>
+    <sys:String x:Key="Str_DialogSaveEdit">保存修改</sys:String>
+    <sys:String x:Key="Str_DialogPathRequired">请选择或输入本地仓库文件夹路径。</sys:String>
+    <sys:String x:Key="Str_CloseTip">关闭</sys:String>
+
+    <!-- 托盘菜单与提示 -->
+    <sys:String x:Key="Str_TrayShow">显示主窗口</sys:String>
+    <sys:String x:Key="Str_TrayLaunch">立即启动已勾选仓库</sys:String>
+    <sys:String x:Key="Str_TrayExit">退出 Lazygit Launcher</sys:String>
+    <sys:String x:Key="Str_TrayBalloonTitle">Lazygit Launcher 已最小化到托盘</sys:String>
+    <sys:String x:Key="Str_TrayBalloonBody">点击托盘图标可随时恢复窗口，右键可直接启动或退出。</sys:String>
+    <sys:String x:Key="Str_TrayTipCountFmt">Lazygit Launcher (已勾选 {0} 个仓库)</sys:String>
+
+    <!-- Toast 反馈文案 -->
+    <sys:String x:Key="Str_ToastInvalidHex">请输入有效的 6 位十六进制颜色，例如 #2D8CF0</sys:String>
+    <sys:String x:Key="Str_ToastPathEmpty">路径不能为空</sys:String>
+    <sys:String x:Key="Str_ToastPathExistsFmt">仓库路径已存在：{0}</sys:String>
+    <sys:String x:Key="Str_ToastOtherPathExistsFmt">另一个仓库已使用该路径：{0}</sys:String>
+    <sys:String x:Key="Str_ToastAddedFmt">已添加仓库「{0}」</sys:String>
+    <sys:String x:Key="Str_ToastUpdatedFmt">已更新仓库「{0}」</sys:String>
+    <sys:String x:Key="Str_ToastRemovedFmt">已移除「{0}」</sys:String>
+    <sys:String x:Key="Str_ToastDropAddedFmt">已拖入并添加 {0} 个仓库{1}</sys:String>
+    <sys:String x:Key="Str_ToastDropSkipDupFmt">（跳过 {0} 个重复）</sys:String>
+    <sys:String x:Key="Str_ToastDropAllDupFmt">拖入的 {0} 个文件夹均已在列表中</sys:String>
+    <sys:String x:Key="Str_ToastDropFoldersOnly">请拖入本地文件夹（不支持单个文件）</sys:String>
+    <sys:String x:Key="Str_ToastSelectAllFmt">已勾选当前可见全部 {0} 个仓库</sys:String>
+    <sys:String x:Key="Str_ToastDeselectAllFmt">已取消勾选当前可见 {0} 个仓库</sys:String>
+    <sys:String x:Key="Str_ToastInvertEmpty">当前没有可反白的仓库</sys:String>
+    <sys:String x:Key="Str_ToastInvertSubsetFmt">已对拖选高亮的 {0} 项执行反白</sys:String>
+    <sys:String x:Key="Str_ToastInvertAllFmt">未拖选特定项目，已对全部可见 {0} 项执行反白</sys:String>
+    <sys:String x:Key="Str_ToastPickValidRoot">请选择有效的本地父目录</sys:String>
+    <sys:String x:Key="Str_ToastPickAtLeastOneNew">请先勾选至少 1 个新发现的仓库</sys:String>
+    <sys:String x:Key="Str_ToastImportedCountFmt">已批量导入 {0} 个 Git 仓库</sys:String>
+    <sys:String x:Key="Str_ToastLaunchNone">请至少勾选 1 个仓库后再启动。</sys:String>
+    <sys:String x:Key="Str_ToastLaunchAllMissingFmt">已勾选的 {0} 个仓库路径均不存在，请检查路径。</sys:String>
+    <sys:String x:Key="Str_ToastLaunchErrorFmt">无法拉起 Windows Terminal (wt.exe)：{0}</sys:String>
+    <sys:String x:Key="Str_ToastLaunchOkFmt">已在{0}拉起 {1} 个 Lazygit 标签页{2}</sys:String>
+    <sys:String x:Key="Str_ToastLaunchSkippedFmt">（已跳过 {0} 个失效路径）</sys:String>
+    <sys:String x:Key="Str_ModeDescNew">新终端窗口</sys:String>
+    <sys:String x:Key="Str_ModeDescActive">当前活跃窗口</sys:String>
+    <sys:String x:Key="Str_ModeDescDedicatedFmt">专属窗口 {0}</sys:String>
+    <sys:String x:Key="Str_ToastDirMissingFmt">目录不存在：{0}</sys:String>
+    <sys:String x:Key="Str_ToastOpenExplorerErrFmt">无法打开资源管理器：{0}</sys:String>
+    <sys:String x:Key="Str_ToastOpenConfigErrFmt">无法打开配置目录：{0}</sys:String>
+    <sys:String x:Key="Str_ToastSaveConfigErrFmt">保存配置失败：{0}</sys:String>
+    <sys:String x:Key="Str_ToastSortByNameAsc">已按名称升序排列</sys:String>
+    <sys:String x:Key="Str_ToastSortByNameDesc">已按名称降序排列</sys:String>
+    <sys:String x:Key="Str_ToastSortByPathAsc">已按路径升序排列</sys:String>
+    <sys:String x:Key="Str_ToastSortByPathDesc">已按路径降序排列</sys:String>
+
+</ResourceDictionary>

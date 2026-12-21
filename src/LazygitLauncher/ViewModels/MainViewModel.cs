@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.Windows;
 using System.Windows.Threading;
 using LazygitLauncher.Core.Models;
 using LazygitLauncher.Core.Services;
@@ -20,12 +19,16 @@ public sealed class MainViewModel : ObservableObject
 {
     private readonly ConfigStore _configStore;
     private readonly DispatcherTimer _toastTimer;
+    private readonly HashSet<string> _collapsedFolderKeys = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressSave;
 
     private NavSection _activeSection = NavSection.Repos;
+    private string _language = LocalizationService.ZhCn;
     private string _searchQuery = string.Empty;
     private bool _isSidebarCollapsed;
     private RepoViewMode _viewMode;
+    private RepoSortField _sortField;
+    private bool _sortDescending;
     private LaunchWindowMode _launchMode;
     private CloseButtonBehavior _closeBehavior;
     private string _accentColorHex = AccentPaletteGenerator.DefaultAccentHex;
@@ -37,7 +40,8 @@ public sealed class MainViewModel : ObservableObject
 
     private string _scanRootPath = string.Empty;
     private bool _isScanning;
-    private string _scanStatusText = "选择父目录后自动递归发现其中的 .git 仓库";
+    private bool _hasScanResult;
+    private string _scanStatusText = string.Empty;
 
     private string _toastMessage = string.Empty;
     private bool _isToastVisible;
@@ -61,6 +65,7 @@ public sealed class MainViewModel : ObservableObject
 
         Repositories = new ObservableCollection<RepoItemViewModel>();
         VisibleRepositories = new ObservableCollection<RepoItemViewModel>();
+        VisibleTreeRows = new ObservableCollection<TreeRowViewModel>();
         ScanCandidates = new ObservableCollection<ScanCandidateViewModel>();
 
         LoadFromConfig();
@@ -71,12 +76,33 @@ public sealed class MainViewModel : ObservableObject
 
     public ObservableCollection<RepoItemViewModel> Repositories { get; }
     public ObservableCollection<RepoItemViewModel> VisibleRepositories { get; }
+    public ObservableCollection<TreeRowViewModel> VisibleTreeRows { get; }
     public ObservableCollection<ScanCandidateViewModel> ScanCandidates { get; }
     public ObservableCollection<AccentPresetViewModel> AccentPresets { get; }
 
     public event Action<int>? CheckedCountChanged;
     public event Action<bool>? SidebarCollapsedChanged;
 
+    // ==================== 语言 i18n ====================
+    public string Language
+    {
+        get => _language;
+        set => SetLanguage(value, persist: true);
+    }
+
+    public bool IsZhCn
+    {
+        get => _language == LocalizationService.ZhCn;
+        set { if (value) SetLanguage(LocalizationService.ZhCn, persist: true); }
+    }
+
+    public bool IsEnUs
+    {
+        get => _language == LocalizationService.EnUs;
+        set { if (value) SetLanguage(LocalizationService.EnUs, persist: true); }
+    }
+
+    // ==================== 导航分区 ====================
     public NavSection ActiveSection
     {
         get => _activeSection;
@@ -109,6 +135,7 @@ public sealed class MainViewModel : ObservableObject
         set { if (value) ActiveSection = NavSection.Settings; }
     }
 
+    // ==================== 筛选与侧边栏 ====================
     public string SearchQuery
     {
         get => _searchQuery;
@@ -139,8 +166,11 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public string SidebarToggleTooltip => _isSidebarCollapsed ? "展开侧边导航栏" : "收起侧边导航栏";
+    public string SidebarToggleTooltip => _isSidebarCollapsed
+        ? LocalizationService.Get("Str_SidebarExpandTip", "Expand sidebar")
+        : LocalizationService.Get("Str_SidebarCollapseTip", "Collapse sidebar");
 
+    // ==================== 视图模式（列表 / 卡片 / 树状） ====================
     public RepoViewMode ViewMode
     {
         get => _viewMode;
@@ -152,8 +182,10 @@ public sealed class MainViewModel : ObservableObject
                 SaveConfigSafe();
                 OnPropertyChanged(nameof(IsListView));
                 OnPropertyChanged(nameof(IsCardsView));
+                OnPropertyChanged(nameof(IsTreeView));
                 OnPropertyChanged(nameof(ShowListView));
                 OnPropertyChanged(nameof(ShowCardsView));
+                OnPropertyChanged(nameof(ShowTreeView));
             }
         }
     }
@@ -170,9 +202,47 @@ public sealed class MainViewModel : ObservableObject
         set { if (value) ViewMode = RepoViewMode.Cards; }
     }
 
+    public bool IsTreeView
+    {
+        get => _viewMode == RepoViewMode.Tree;
+        set { if (value) ViewMode = RepoViewMode.Tree; }
+    }
+
     public bool ShowListView => IsListView && HasVisibleRepositories;
     public bool ShowCardsView => IsCardsView && HasVisibleRepositories;
+    public bool ShowTreeView => IsTreeView && HasVisibleRepositories;
 
+    // ==================== 列表表头排序 ====================
+    public RepoSortField SortField
+    {
+        get => _sortField;
+        private set
+        {
+            if (SetProperty(ref _sortField, value))
+            {
+                NotifySortProperties();
+            }
+        }
+    }
+
+    public bool SortDescending
+    {
+        get => _sortDescending;
+        private set
+        {
+            if (SetProperty(ref _sortDescending, value))
+            {
+                NotifySortProperties();
+            }
+        }
+    }
+
+    public bool IsSortedByName => _sortField == RepoSortField.Name;
+    public bool IsSortedByPath => _sortField == RepoSortField.Path;
+    public string NameSortGlyph => _sortField == RepoSortField.Name ? (_sortDescending ? "▼" : "▲") : "⇅";
+    public string PathSortGlyph => _sortField == RepoSortField.Path ? (_sortDescending ? "▼" : "▲") : "⇅";
+
+    // ==================== 启动策略与关闭行为 ====================
     public LaunchWindowMode LaunchMode
     {
         get => _launchMode;
@@ -185,7 +255,6 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(IsAppendDedicatedMode));
                 OnPropertyChanged(nameof(IsNewWindowMode));
                 OnPropertyChanged(nameof(IsActiveWindowMode));
-                OnPropertyChanged(nameof(LaunchModeSummary));
             }
         }
     }
@@ -207,13 +276,6 @@ public sealed class MainViewModel : ObservableObject
         get => _launchMode == LaunchWindowMode.ActiveWindow;
         set { if (value) LaunchMode = LaunchWindowMode.ActiveWindow; }
     }
-
-    public string LaunchModeSummary => _launchMode switch
-    {
-        LaunchWindowMode.NewWindow => "新开窗口",
-        LaunchWindowMode.ActiveWindow => "当前窗口",
-        _ => "追加专属"
-    };
 
     public CloseButtonBehavior CloseBehavior
     {
@@ -244,11 +306,15 @@ public sealed class MainViewModel : ObservableObject
         set { if (value) CloseBehavior = CloseButtonBehavior.Exit; }
     }
 
-    public string CloseBehaviorLabel => _closeBehavior == CloseButtonBehavior.MinimizeToTray ? "缩入托盘" : "直接退出";
-    public string CloseButtonTooltip => _closeBehavior == CloseButtonBehavior.MinimizeToTray
-        ? "关闭（当前配置：最小化缩入托盘）"
-        : "关闭（当前配置：直接退出）";
+    public string CloseBehaviorLabel => _closeBehavior == CloseButtonBehavior.MinimizeToTray
+        ? LocalizationService.Get("Str_CloseToTrayShort", "Tray")
+        : LocalizationService.Get("Str_CloseExitShort", "Exit");
 
+    public string CloseButtonTooltip => _closeBehavior == CloseButtonBehavior.MinimizeToTray
+        ? LocalizationService.Get("Str_CloseTipTray", "Close (Minimize to tray)")
+        : LocalizationService.Get("Str_CloseTipExit", "Close (Exit)");
+
+    // ==================== 强调色与杂项配置 ====================
     public string AccentColorHex
     {
         get => _accentColorHex;
@@ -365,7 +431,7 @@ public sealed class MainViewModel : ObservableObject
         set => SetProperty(ref _cardItemWidth, value);
     }
 
-    // 汇总状态属性
+    // ==================== 汇总与动态本地化文案 ====================
     public int TotalCount => Repositories.Count;
     public int VisibleCount => VisibleRepositories.Count;
     public int CheckedCount => Repositories.Count(r => r.IsChecked);
@@ -375,13 +441,27 @@ public sealed class MainViewModel : ObservableObject
     public bool HasRepositories => Repositories.Count > 0;
     public bool HasVisibleRepositories => VisibleRepositories.Count > 0;
     public bool CanLaunch => CheckedCount > 0;
-    public string LaunchButtonText => $"启动 ({CheckedCount})";
-    public string InvertButtonText => HasHighlightedVisible ? $"选取反白 ({HighlightedVisibleCount})" : "选取反白";
+
+    public string LaunchButtonText => LocalizationService.Format("Str_LaunchFmt", CheckedCount);
+
+    public string InvertButtonText => HasHighlightedVisible
+        ? LocalizationService.Format("Str_InvertSelectionCountFmt", HighlightedVisibleCount)
+        : LocalizationService.Get("Str_InvertSelection", "Invert");
+
     public string CheckedSummaryText => $"{CheckedCount} / {TotalCount}";
-    public string HighlightBannerText => $"已拖选高亮 {HighlightedVisibleCount} 项 — 此时点击「选取反白」将仅翻转这 {HighlightedVisibleCount} 项";
+
+    public string CollapsedCheckedTooltip =>
+        LocalizationService.Format("Str_CollapsedCheckedTipFmt", CheckedSummaryText);
+
+    public string HighlightBannerText =>
+        LocalizationService.Format("Str_HighlightBannerFmt", HighlightedVisibleCount);
+
     public string ListHintText => HasSearchQuery
-        ? $"筛选结果 {VisibleCount} / {TotalCount} 项" + (HiddenCheckedCount > 0 ? $"（另有 {HiddenCheckedCount} 个已勾选项被筛选隐藏，启动时仍会一并打开）" : "")
-        : $"按住鼠标左键拖拉/框选项目可局部反白，未拖选则反白全部可见项 · 共 {TotalCount} 项";
+        ? LocalizationService.Format("Str_HintFilteredFmt", VisibleCount, TotalCount) +
+          (HiddenCheckedCount > 0
+              ? LocalizationService.Format("Str_HintHiddenCheckedFmt", HiddenCheckedCount)
+              : string.Empty)
+        : LocalizationService.Format("Str_HintDefaultFmt", TotalCount);
 
     private void LoadFromConfig()
     {
@@ -390,12 +470,16 @@ public sealed class MainViewModel : ObservableObject
         {
             _isSidebarCollapsed = Config.SidebarCollapsed;
             _viewMode = Config.ViewMode;
+            _sortField = Config.SortField;
+            _sortDescending = Config.SortDescending;
             _launchMode = Config.LaunchMode;
             _closeBehavior = Config.CloseBehavior;
             _dedicatedWindowName = Config.DedicatedWindowName;
             _lazygitCommand = Config.LazygitCommand;
             _tabTitleTemplate = Config.TabTitleTemplate;
             _defaultScanDepth = Config.DefaultScanDepth;
+
+            SetLanguage(Config.Language, persist: false);
 
             Repositories.Clear();
             foreach (var entry in Config.Repositories)
@@ -406,6 +490,7 @@ public sealed class MainViewModel : ObservableObject
             ApplyAccentColor(Config.AccentColorHex, persist: false);
             RebuildVisibleList();
             NotifyCounts();
+            NotifySortProperties();
         }
         finally
         {
@@ -413,11 +498,42 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    public void SetLanguage(string? language, bool persist = true)
+    {
+        var applied = LocalizationService.Apply(language);
+        _language = applied;
+        Config.Language = applied;
+
+        foreach (var preset in AccentPresets)
+        {
+            preset.Name = LocalizationService.GetPresetColorLabel(preset.Hex);
+        }
+
+        if (!_hasScanResult && !IsScanning)
+        {
+            ScanStatusText = LocalizationService.Get("Str_ScanIdle", "Select a parent folder to scan.");
+        }
+
+        OnPropertyChanged(nameof(Language));
+        OnPropertyChanged(nameof(IsZhCn));
+        OnPropertyChanged(nameof(IsEnUs));
+        OnPropertyChanged(nameof(SidebarToggleTooltip));
+        OnPropertyChanged(nameof(CloseBehaviorLabel));
+        OnPropertyChanged(nameof(CloseButtonTooltip));
+        NotifyCounts();
+        NotifyHighlightProperties();
+
+        if (persist)
+        {
+            SaveConfigSafe();
+        }
+    }
+
     public void ApplyAccentColor(string? hex, bool persist = true)
     {
         if (!AccentPaletteGenerator.TryNormalizeHex(hex, out var normalized))
         {
-            ShowToast("请输入有效的 6 位十六进制颜色，例如 #2D8CF0", isWarning: true);
+            ShowToast(LocalizationService.Get("Str_ToastInvalidHex", "Invalid hex color"), isWarning: true);
             CustomHexInput = AccentColorHex;
             return;
         }
@@ -438,6 +554,33 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    public void ToggleSort(RepoSortField field)
+    {
+        if (_sortField == field)
+        {
+            SortDescending = !_sortDescending;
+        }
+        else
+        {
+            SortField = field;
+            SortDescending = false;
+        }
+
+        Config.SortField = _sortField;
+        Config.SortDescending = _sortDescending;
+        RebuildVisibleList();
+        SaveConfigSafe();
+
+        var toastKey = (_sortField, _sortDescending) switch
+        {
+            (RepoSortField.Name, false) => "Str_ToastSortByNameAsc",
+            (RepoSortField.Name, true) => "Str_ToastSortByNameDesc",
+            (RepoSortField.Path, false) => "Str_ToastSortByPathAsc",
+            _ => "Str_ToastSortByPathDesc"
+        };
+        ShowToast(LocalizationService.Get(toastKey));
+    }
+
     public void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
 
     public void RefreshAllPaths()
@@ -453,13 +596,13 @@ public sealed class MainViewModel : ObservableObject
         var normPath = PathNormalizer.Normalize(rawPath);
         if (string.IsNullOrEmpty(normPath))
         {
-            ShowToast("路径不能为空", isWarning: true);
+            ShowToast(LocalizationService.Get("Str_ToastPathEmpty"), isWarning: true);
             return false;
         }
 
         if (Repositories.Any(r => PathNormalizer.AreSamePath(r.Path, normPath)))
         {
-            ShowToast($"仓库路径已存在：{normPath}", isWarning: true);
+            ShowToast(LocalizationService.Format("Str_ToastPathExistsFmt", normPath), isWarning: true);
             return false;
         }
 
@@ -479,7 +622,7 @@ public sealed class MainViewModel : ObservableObject
         RebuildVisibleList();
         NotifyCounts();
         SaveConfigSafe();
-        ShowToast($"已添加仓库「{displayName}」");
+        ShowToast(LocalizationService.Format("Str_ToastAddedFmt", displayName));
         return true;
     }
 
@@ -488,13 +631,13 @@ public sealed class MainViewModel : ObservableObject
         var normPath = PathNormalizer.Normalize(rawPath);
         if (string.IsNullOrEmpty(normPath))
         {
-            ShowToast("路径不能为空", isWarning: true);
+            ShowToast(LocalizationService.Get("Str_ToastPathEmpty"), isWarning: true);
             return false;
         }
 
         if (Repositories.Any(r => r.Id != item.Id && PathNormalizer.AreSamePath(r.Path, normPath)))
         {
-            ShowToast($"另一个仓库已使用该路径：{normPath}", isWarning: true);
+            ShowToast(LocalizationService.Format("Str_ToastOtherPathExistsFmt", normPath), isWarning: true);
             return false;
         }
 
@@ -505,7 +648,7 @@ public sealed class MainViewModel : ObservableObject
 
         RebuildVisibleList();
         SaveConfigSafe();
-        ShowToast($"已更新仓库「{item.Name}」");
+        ShowToast(LocalizationService.Format("Str_ToastUpdatedFmt", item.Name));
         return true;
     }
 
@@ -519,11 +662,29 @@ public sealed class MainViewModel : ObservableObject
         RebuildVisibleList();
         NotifyCounts();
         SaveConfigSafe();
-        ShowToast($"已移除「{item.Name}」");
+        ShowToast(LocalizationService.Format("Str_ToastRemovedFmt", item.Name));
     }
 
     public void MoveRepository(RepoItemViewModel item, int delta)
     {
+        // 若当前处于名称/路径排序，先固化当前排序为手动顺序再上下移动，确保符合用户视觉直觉
+        if (_sortField != RepoSortField.Manual)
+        {
+            var sorted = RepoSortService.ApplySort(Repositories, _sortField, _sortDescending, r => r.Name, r => r.Path);
+            Repositories.Clear();
+            Config.Repositories.Clear();
+            foreach (var r in sorted)
+            {
+                Repositories.Add(r);
+                Config.Repositories.Add(r.Model);
+            }
+
+            SortField = RepoSortField.Manual;
+            SortDescending = false;
+            Config.SortField = RepoSortField.Manual;
+            Config.SortDescending = false;
+        }
+
         var index = Repositories.IndexOf(item);
         var target = index + delta;
         if (index < 0 || target < 0 || target >= Repositories.Count)
@@ -582,16 +743,18 @@ public sealed class MainViewModel : ObservableObject
 
         if (added > 0)
         {
-            var extra = skippedDuplicate > 0 ? $"（跳过 {skippedDuplicate} 个重复）" : string.Empty;
-            ShowToast($"已拖入并添加 {added} 个仓库{extra}");
+            var extra = skippedDuplicate > 0
+                ? LocalizationService.Format("Str_ToastDropSkipDupFmt", skippedDuplicate)
+                : string.Empty;
+            ShowToast(LocalizationService.Format("Str_ToastDropAddedFmt", added, extra));
         }
         else if (skippedDuplicate > 0)
         {
-            ShowToast($"拖入的 {skippedDuplicate} 个文件夹均已在列表中", isWarning: true);
+            ShowToast(LocalizationService.Format("Str_ToastDropAllDupFmt", skippedDuplicate), isWarning: true);
         }
         else if (skippedInvalid > 0)
         {
-            ShowToast("请拖入本地文件夹（不支持单个文件）", isWarning: true);
+            ShowToast(LocalizationService.Get("Str_ToastDropFoldersOnly"), isWarning: true);
         }
     }
 
@@ -600,7 +763,7 @@ public sealed class MainViewModel : ObservableObject
         var models = VisibleRepositories.Select(v => v.Model).ToList();
         SelectionService.SelectAll(models);
         SyncCheckStatesFromModels();
-        ShowToast($"已勾选当前可见全部 {VisibleRepositories.Count} 个仓库");
+        ShowToast(LocalizationService.Format("Str_ToastSelectAllFmt", VisibleRepositories.Count));
     }
 
     public void DeselectAllVisible()
@@ -608,7 +771,7 @@ public sealed class MainViewModel : ObservableObject
         var models = VisibleRepositories.Select(v => v.Model).ToList();
         SelectionService.DeselectAll(models);
         SyncCheckStatesFromModels();
-        ShowToast($"已取消勾选当前可见 {VisibleRepositories.Count} 个仓库");
+        ShowToast(LocalizationService.Format("Str_ToastDeselectAllFmt", VisibleRepositories.Count));
     }
 
     public void InvertVisibleSelection()
@@ -624,15 +787,15 @@ public sealed class MainViewModel : ObservableObject
 
         if (result.AffectedCount == 0)
         {
-            ShowToast("当前没有可反白的仓库", isWarning: true);
+            ShowToast(LocalizationService.Get("Str_ToastInvertEmpty"), isWarning: true);
         }
         else if (result.UsedHighlightedSubset)
         {
-            ShowToast($"已对拖选高亮的 {result.AffectedCount} 项执行反白");
+            ShowToast(LocalizationService.Format("Str_ToastInvertSubsetFmt", result.AffectedCount));
         }
         else
         {
-            ShowToast($"未拖选特定项目，已对全部可见 {result.AffectedCount} 项执行反白");
+            ShowToast(LocalizationService.Format("Str_ToastInvertAllFmt", result.AffectedCount));
         }
     }
 
@@ -672,18 +835,142 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HighlightBannerText));
     }
 
+    // ==================== 树状视图展开/折叠与目录批量勾选 ====================
+    public void ToggleTreeFolder(TreeRowViewModel folder)
+    {
+        if (!folder.IsFolder) return;
+        if (_collapsedFolderKeys.Contains(folder.Key))
+        {
+            _collapsedFolderKeys.Remove(folder.Key);
+        }
+        else
+        {
+            _collapsedFolderKeys.Add(folder.Key);
+        }
+
+        RebuildTreeRows();
+    }
+
+    public void ExpandAllTreeFolders()
+    {
+        if (_collapsedFolderKeys.Count == 0) return;
+        _collapsedFolderKeys.Clear();
+        RebuildTreeRows();
+    }
+
+    public void CollapseAllTreeFolders()
+    {
+        var visibleModels = VisibleRepositories.Select(v => v.Model).ToList();
+        var roots = RepoTreeBuilder.Build(visibleModels, _sortField, _sortDescending);
+
+        void CollectFolderKeys(IEnumerable<RepoTreeNode> nodes)
+        {
+            foreach (var n in nodes)
+            {
+                if (!n.IsFolder) continue;
+                _collapsedFolderKeys.Add(n.Key);
+                CollectFolderKeys(n.Children);
+            }
+        }
+
+        CollectFolderKeys(roots);
+        RebuildTreeRows();
+    }
+
+    private void OnTreeFolderCheckToggled(TreeRowViewModel folder, bool targetChecked)
+    {
+        foreach (var repo in folder.DescendantRepos)
+        {
+            repo.SetCheckedSilent(targetChecked);
+        }
+
+        RefreshTreeFolderStates();
+        NotifyCounts();
+        SaveConfigSafe();
+    }
+
+    private void RebuildTreeRows()
+    {
+        VisibleTreeRows.Clear();
+        if (VisibleRepositories.Count == 0) return;
+
+        var vmById = VisibleRepositories.ToDictionary(v => v.Id, StringComparer.Ordinal);
+        var visibleModels = VisibleRepositories.Select(v => v.Model).ToList();
+        var roots = RepoTreeBuilder.Build(visibleModels, _sortField, _sortDescending);
+
+        static void CollectRepos(RepoTreeNode node, Dictionary<string, RepoItemViewModel> lookup, List<RepoItemViewModel> acc)
+        {
+            if (!node.IsFolder && node.Repo is not null && lookup.TryGetValue(node.Repo.Id, out var vm))
+            {
+                acc.Add(vm);
+                return;
+            }
+
+            foreach (var child in node.Children)
+            {
+                CollectRepos(child, lookup, acc);
+            }
+        }
+
+        void Flatten(IEnumerable<RepoTreeNode> nodes, int depth)
+        {
+            foreach (var node in nodes)
+            {
+                if (node.IsFolder)
+                {
+                    var descendants = new List<RepoItemViewModel>();
+                    CollectRepos(node, vmById, descendants);
+                    var expanded = !_collapsedFolderKeys.Contains(node.Key);
+
+                    VisibleTreeRows.Add(new TreeRowViewModel(
+                        node.Key,
+                        node.Label,
+                        node.FullPath,
+                        depth,
+                        expanded,
+                        descendants,
+                        OnTreeFolderCheckToggled));
+
+                    if (expanded)
+                    {
+                        Flatten(node.Children, depth + 1);
+                    }
+                }
+                else if (node.Repo is not null && vmById.TryGetValue(node.Repo.Id, out var repoVm))
+                {
+                    VisibleTreeRows.Add(new TreeRowViewModel(repoVm, depth));
+                }
+            }
+        }
+
+        Flatten(roots, 0);
+    }
+
+    private void RefreshTreeFolderStates()
+    {
+        foreach (var row in VisibleTreeRows)
+        {
+            if (row.IsFolder)
+            {
+                row.RefreshFolderCheckState();
+            }
+        }
+    }
+
+    // ==================== 目录扫描导入 ====================
     public async Task ScanDirectoryAsync(string rootPath)
     {
         var norm = PathNormalizer.Normalize(rootPath);
         if (string.IsNullOrEmpty(norm) || !Directory.Exists(norm))
         {
-            ShowToast("请选择有效的本地父目录", isWarning: true);
+            ShowToast(LocalizationService.Get("Str_ToastPickValidRoot"), isWarning: true);
             return;
         }
 
         ScanRootPath = norm;
         IsScanning = true;
-        ScanStatusText = $"正在扫描 {norm}（深度 {DefaultScanDepth} 层）…";
+        _hasScanResult = true;
+        ScanStatusText = LocalizationService.Format("Str_ScanningFmt", norm, DefaultScanDepth);
         ScanCandidates.Clear();
 
         try
@@ -699,13 +986,13 @@ public sealed class MainViewModel : ObservableObject
 
             var newCount = found.Count(f => !f.AlreadyExists);
             ScanStatusText = found.Count == 0
-                ? $"未在 {norm}（{depth} 层内）发现 .git 仓库"
-                : $"共发现 {found.Count} 个 Git 仓库，其中 {newCount} 个为新仓库（已自动排除重复项）";
+                ? LocalizationService.Format("Str_ScanNoneFmt", norm, depth)
+                : LocalizationService.Format("Str_ScanFoundFmt", found.Count, newCount);
         }
         catch (Exception ex)
         {
-            ScanStatusText = $"扫描失败：{ex.Message}";
-            ShowToast($"扫描目录失败：{ex.Message}", isWarning: true);
+            ScanStatusText = LocalizationService.Format("Str_ScanFailedFmt", ex.Message);
+            ShowToast(ScanStatusText, isWarning: true);
         }
         finally
         {
@@ -718,7 +1005,7 @@ public sealed class MainViewModel : ObservableObject
         var picks = ScanCandidates.Where(c => !c.AlreadyExists && c.IsSelected).ToList();
         if (picks.Count == 0)
         {
-            ShowToast("请先勾选至少 1 个新发现的仓库", isWarning: true);
+            ShowToast(LocalizationService.Get("Str_ToastPickAtLeastOneNew"), isWarning: true);
             return;
         }
 
@@ -746,8 +1033,7 @@ public sealed class MainViewModel : ObservableObject
             RebuildVisibleList();
             NotifyCounts();
             SaveConfigSafe();
-            ShowToast($"已批量导入 {added} 个 Git 仓库");
-            // 刷新扫描列表中的“已存在”标记
+            ShowToast(LocalizationService.Format("Str_ToastImportedCountFmt", added));
             var updated = ScanCandidates
                 .Select(c => new ScanCandidateViewModel(
                     c.Name,
@@ -760,29 +1046,36 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    // ==================== 启动终端与打开目录 ====================
     public void LaunchCheckedRepos()
     {
         RefreshAllPaths();
-        var checkedModels = Repositories.Where(r => r.IsChecked).Select(r => r.Model).ToList();
-        var result = TerminalLauncherService.Launch(checkedModels, Config);
+        var checkedItems = RepoSortService.ApplySort(
+            Repositories.Where(r => r.IsChecked),
+            _sortField,
+            _sortDescending,
+            r => r.Name,
+            r => r.Path);
+        var checkedModels = checkedItems.Select(r => r.Model).ToList();
 
+        var result = TerminalLauncherService.Launch(checkedModels, Config);
         if (!result.Succeeded)
         {
-            ShowToast(result.ErrorMessage ?? "启动失败", isWarning: true);
+            ShowToast(result.ErrorMessage ?? "Launch failed", isWarning: true);
             return;
         }
 
         var missingTip = result.MissingRepos.Count > 0
-            ? $"（已跳过 {result.MissingRepos.Count} 个失效路径）"
+            ? LocalizationService.Format("Str_ToastLaunchSkippedFmt", result.MissingRepos.Count)
             : string.Empty;
         var modeDesc = LaunchMode switch
         {
-            LaunchWindowMode.NewWindow => "新终端窗口",
-            LaunchWindowMode.ActiveWindow => "当前活跃窗口",
-            _ => $"专属窗口 {Config.DedicatedWindowName}"
+            LaunchWindowMode.NewWindow => LocalizationService.Get("Str_ModeDescNew"),
+            LaunchWindowMode.ActiveWindow => LocalizationService.Get("Str_ModeDescActive"),
+            _ => LocalizationService.Format("Str_ModeDescDedicatedFmt", Config.DedicatedWindowName)
         };
 
-        ShowToast($"已在{modeDesc}拉起 {result.LaunchedCount} 个 Lazygit 标签页{missingTip}");
+        ShowToast(LocalizationService.Format("Str_ToastLaunchOkFmt", modeDesc, result.LaunchedCount, missingTip));
     }
 
     public void OpenRepoFolderInExplorer(RepoItemViewModel item)
@@ -790,7 +1083,18 @@ public sealed class MainViewModel : ObservableObject
         if (!Directory.Exists(item.Path))
         {
             item.RefreshPathExists();
-            ShowToast($"目录不存在：{item.Path}", isWarning: true);
+            ShowToast(LocalizationService.Format("Str_ToastDirMissingFmt", item.Path), isWarning: true);
+            return;
+        }
+
+        OpenDirectoryPathInExplorer(item.Path);
+    }
+
+    public void OpenDirectoryPathInExplorer(string folderPath)
+    {
+        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        {
+            ShowToast(LocalizationService.Format("Str_ToastDirMissingFmt", folderPath), isWarning: true);
             return;
         }
 
@@ -799,13 +1103,13 @@ public sealed class MainViewModel : ObservableObject
             Process.Start(new ProcessStartInfo
             {
                 FileName = "explorer.exe",
-                Arguments = $"\"{item.Path}\"",
+                Arguments = $"\"{folderPath}\"",
                 UseShellExecute = true
             });
         }
         catch (Exception ex)
         {
-            ShowToast($"无法打开资源管理器：{ex.Message}", isWarning: true);
+            ShowToast(LocalizationService.Format("Str_ToastOpenExplorerErrFmt", ex.Message), isWarning: true);
         }
     }
 
@@ -823,7 +1127,7 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ShowToast($"无法打开配置目录：{ex.Message}", isWarning: true);
+            ShowToast(LocalizationService.Format("Str_ToastOpenConfigErrFmt", ex.Message), isWarning: true);
         }
     }
 
@@ -845,6 +1149,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void OnItemCheckedChanged(RepoItemViewModel _)
     {
+        RefreshTreeFolderStates();
         NotifyCounts();
         SaveConfigSafe();
     }
@@ -856,6 +1161,7 @@ public sealed class MainViewModel : ObservableObject
             vm.SetCheckedSilent(vm.Model.IsChecked);
         }
 
+        RefreshTreeFolderStates();
         NotifyCounts();
         SaveConfigSafe();
     }
@@ -867,17 +1173,31 @@ public sealed class MainViewModel : ObservableObject
             .Select(r => r.Id)
             .ToHashSet();
 
+        var filteredVms = Repositories.Where(r => matchedIds.Contains(r.Id));
+        var orderedVms = RepoSortService.ApplySort(
+            filteredVms,
+            _sortField,
+            _sortDescending,
+            r => r.Name,
+            r => r.Path);
+
         VisibleRepositories.Clear();
-        foreach (var item in Repositories)
+        foreach (var item in orderedVms)
         {
-            if (matchedIds.Contains(item.Id))
-            {
-                VisibleRepositories.Add(item);
-            }
+            VisibleRepositories.Add(item);
         }
 
+        RebuildTreeRows();
         NotifyCounts();
         NotifyHighlightProperties();
+    }
+
+    private void NotifySortProperties()
+    {
+        OnPropertyChanged(nameof(IsSortedByName));
+        OnPropertyChanged(nameof(IsSortedByPath));
+        OnPropertyChanged(nameof(NameSortGlyph));
+        OnPropertyChanged(nameof(PathSortGlyph));
     }
 
     private void NotifyCounts()
@@ -890,9 +1210,11 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasVisibleRepositories));
         OnPropertyChanged(nameof(ShowListView));
         OnPropertyChanged(nameof(ShowCardsView));
+        OnPropertyChanged(nameof(ShowTreeView));
         OnPropertyChanged(nameof(CanLaunch));
         OnPropertyChanged(nameof(LaunchButtonText));
         OnPropertyChanged(nameof(CheckedSummaryText));
+        OnPropertyChanged(nameof(CollapsedCheckedTooltip));
         OnPropertyChanged(nameof(ListHintText));
         CheckedCountChanged?.Invoke(CheckedCount);
     }
@@ -906,7 +1228,7 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ShowToast($"保存配置失败：{ex.Message}", isWarning: true);
+            ShowToast(LocalizationService.Format("Str_ToastSaveConfigErrFmt", ex.Message), isWarning: true);
         }
     }
 }

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using LazygitLauncher.Core.Services;
+using LazygitLauncher.Services;
 using Microsoft.Win32;
 
 namespace LazygitLauncher.Views;
@@ -14,8 +15,12 @@ public partial class RepoEditDialog : Window
     {
         InitializeComponent();
 
-        DialogTitleText.Text = isEdit ? "编辑仓库配置" : "添加本地 Git 仓库";
-        SaveButton.Content = isEdit ? "保存修改" : "添加并勾选";
+        DialogTitleText.Text = LocalizationService.Get(
+            isEdit ? "Str_DialogEditTitle" : "Str_DialogAddTitle",
+            isEdit ? "Edit Repository" : "Add Repository");
+        SaveButton.Content = LocalizationService.Get(
+            isEdit ? "Str_DialogSaveEdit" : "Str_DialogSaveAdd",
+            isEdit ? "Save" : "Add");
 
         NameTextBox.Text = initialName ?? string.Empty;
         PathTextBox.Text = initialPath ?? string.Empty;
@@ -38,7 +43,7 @@ public partial class RepoEditDialog : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "选择本地 Git 仓库文件夹",
+            Title = LocalizationService.Get("Str_DialogBrowseTitle", "Select local Git repository folder"),
             Multiselect = false
         };
 
@@ -66,7 +71,7 @@ public partial class RepoEditDialog : Window
         var path = PathNormalizer.Normalize(PathTextBox.Text);
         if (string.IsNullOrEmpty(path))
         {
-            ValidationText.Text = "请选择或输入本地仓库文件夹路径。";
+            ValidationText.Text = LocalizationService.Get("Str_DialogPathRequired", "Please choose a local folder path.");
             ValidationText.Visibility = Visibility.Visible;
             PathTextBox.Focus();
             return;
