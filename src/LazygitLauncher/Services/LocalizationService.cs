@@ -22,7 +22,7 @@ public static class LocalizationService
         var app = Application.Current;
         if (app is not null)
         {
-            var sourceUri = new Uri($"Resources/Strings.{normalized}.xaml", UriKind.Relative);
+            var sourceUri = new Uri($"pack://application:,,,/LazygitLauncher;component/Resources/Strings.{normalized}.xaml", UriKind.Absolute);
             var newDict = new ResourceDictionary { Source = sourceUri };
 
             var merged = app.Resources.MergedDictionaries;

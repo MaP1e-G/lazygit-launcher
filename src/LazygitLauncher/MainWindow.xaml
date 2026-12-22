@@ -38,7 +38,7 @@
         <!-- ==================== 顶部纯净标题栏 ==================== -->
         <Border Grid.Row="0"
                 Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderBrushSoft}"
+                BorderBrush="{DynamicResource BorderBrushSoft}"
                 BorderThickness="0,0,0,1"
                 Padding="16,0,12,0">
             <DockPanel LastChildFill="False">
@@ -170,7 +170,7 @@
                     Grid.Column="0"
                     Width="192"
                     Background="{DynamicResource SurfaceBrush}"
-                    BorderBrush="{StaticResource BorderBrushSoft}"
+                    BorderBrush="{DynamicResource BorderBrushSoft}"
                     BorderThickness="0,0,1,0"
                     Padding="11,10,11,12">
                 <DockPanel LastChildFill="False">
@@ -203,7 +203,7 @@
 
                     <Border DockPanel.Dock="Top"
                             Height="1"
-                            Background="{StaticResource BorderBrushSoft}"
+                            Background="{DynamicResource BorderBrushSoft}"
                             Margin="2,0,2,10" />
 
                     <!-- 导航胶囊列表 -->
@@ -313,7 +313,7 @@
                     <Grid DockPanel.Dock="Bottom">
                         <Border Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InvBoolToVis}}"
                                 Background="{DynamicResource SurfaceMutedBrush}"
-                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1"
                                 CornerRadius="14"
                                 Padding="12,10">
@@ -479,7 +479,7 @@
                     <!-- 搜索筛选 + 批量操作白卡条 -->
                     <Border Grid.Row="1"
                             Background="{DynamicResource SurfaceBrush}"
-                            BorderBrush="{StaticResource BorderBrushSoft}"
+                            BorderBrush="{DynamicResource BorderBrushSoft}"
                             BorderThickness="1,1,1,2"
                             CornerRadius="16"
                             Padding="12,9"
@@ -509,7 +509,7 @@
                             </StackPanel>
 
                             <Border Background="{DynamicResource SurfaceBrush}"
-                                    BorderBrush="{StaticResource BorderBrushStrong}"
+                                    BorderBrush="{DynamicResource BorderBrushStrong}"
                                     BorderThickness="1.4"
                                     CornerRadius="17"
                                     Height="34"
@@ -612,7 +612,7 @@
                         <!-- 空态卡片 -->
                         <Border Visibility="{Binding HasVisibleRepositories, Converter={StaticResource InvBoolToVis}}"
                                 Background="{DynamicResource SurfaceBrush}"
-                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
                                 Padding="30">
@@ -655,7 +655,7 @@
                         <Border x:Name="ListContainerBorder"
                                 Visibility="{Binding ShowListView, Converter={StaticResource BoolToVis}}"
                                 Background="{DynamicResource SurfaceBrush}"
-                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
                                 ClipToBounds="True">
@@ -668,7 +668,7 @@
                                 <!-- 固定表头行：名称 | 路径 | 操作（点击名称/路径按自然序升序/降序排序） -->
                                 <Border Grid.Row="0"
                                         Background="{DynamicResource SurfaceMutedBrush}"
-                                        BorderBrush="{StaticResource BorderBrushSoft}"
+                                        BorderBrush="{DynamicResource BorderBrushSoft}"
                                         BorderThickness="0,0,0,1"
                                         Padding="18,6,20,6">
                                     <Grid>
@@ -767,155 +767,174 @@
                                     </Grid>
                                 </Border>
 
-                                <!-- 列表行内容 -->
-                                <ScrollViewer x:Name="ListScrollViewer"
+                                <!-- 列表行内容（启用容器回收虚拟化 + 平滑像素滚动 + 槽位原地复用） -->
+                                <ItemsControl x:Name="ListItemsHost"
                                               Grid.Row="1"
+                                              ItemsSource="{Binding ListRows}"
+                                              VirtualizingPanel.IsVirtualizing="True"
+                                              VirtualizingPanel.VirtualizationMode="Recycling"
+                                              VirtualizingPanel.ScrollUnit="Pixel"
+                                              ScrollViewer.CanContentScroll="True"
                                               Focusable="False"
                                               FocusVisualStyle="{x:Null}"
-                                              VerticalScrollBarVisibility="Auto"
-                                              HorizontalScrollBarVisibility="Disabled"
-                                              Padding="8"
                                               Background="Transparent"
                                               PreviewMouseLeftButtonDown="ListArea_PreviewMouseLeftButtonDown"
                                               PreviewMouseMove="ListArea_PreviewMouseMove"
                                               PreviewMouseLeftButtonUp="ListArea_PreviewMouseLeftButtonUp">
-                                    <ItemsControl x:Name="ListItemsHost" ItemsSource="{Binding VisibleRepositories}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border x:Name="RowBorder"
-                                                        Tag="{Binding}"
-                                                        CornerRadius="12"
-                                                        BorderThickness="1.5"
-                                                        Padding="10,7"
-                                                        Margin="0,0,0,4"
-                                                        SnapsToDevicePixels="True">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="Transparent" />
-                                                            <Setter Property="BorderBrush" Value="Transparent" />
-                                                            <Style.Triggers>
-                                                                <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
-                                                                </Trigger>
-                                                                <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                                                                    <Setter Property="Background" Value="{DynamicResource AccentHighlightBgBrush}" />
-                                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer x:Name="ListScrollViewer"
+                                                          Focusable="False"
+                                                          FocusVisualStyle="{x:Null}"
+                                                          VerticalScrollBarVisibility="Auto"
+                                                          HorizontalScrollBarVisibility="Disabled"
+                                                          CanContentScroll="True"
+                                                          Padding="8"
+                                                          Background="Transparent">
+                                                <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border x:Name="RowBorder"
+                                                    Tag="{Binding Item}"
+                                                    CornerRadius="12"
+                                                    BorderThickness="1.5"
+                                                    Padding="10,7"
+                                                    Margin="0,0,0,4"
+                                                    SnapsToDevicePixels="True">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                        <Setter Property="BorderBrush" Value="Transparent" />
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+                                                            </Trigger>
+                                                            <DataTrigger Binding="{Binding Item.IsHighlighted}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource AccentHighlightBgBrush}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
 
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="34" />
-                                                            <ColumnDefinition Width="170" />
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="184" />
-                                                        </Grid.ColumnDefinitions>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="34" />
+                                                        <ColumnDefinition Width="170" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="184" />
+                                                    </Grid.ColumnDefinitions>
 
-                                                        <!-- 左侧高亮竖条 + 圆角复选框（固定 34px 宽度，高亮时不挤压文字） -->
-                                                        <Grid Grid.Column="0">
-                                                            <Border Width="3"
-                                                                    Height="20"
-                                                                    CornerRadius="1.5"
-                                                                    HorizontalAlignment="Left"
-                                                                    Margin="-6,0,0,0"
-                                                                    Background="{DynamicResource AccentBrush}"
-                                                                    Visibility="{Binding IsHighlighted, Converter={StaticResource BoolToVis}}" />
-                                                            <CheckBox Style="{StaticResource AstrCheckboxStyle}"
-                                                                      IsChecked="{Binding IsChecked, Mode=TwoWay}"
-                                                                      HorizontalAlignment="Left" />
-                                                        </Grid>
-
-                                                        <!-- 仓库显示名 + 路径失效提示 -->
-                                                        <StackPanel Grid.Column="1"
-                                                                    Orientation="Horizontal"
-                                                                    VerticalAlignment="Center"
-                                                                    Margin="0,0,10,0">
-                                                            <TextBlock Text="{Binding Name}"
-                                                                       FontSize="13.5"
-                                                                       FontWeight="SemiBold"
-                                                                       Foreground="{DynamicResource TextPrimaryBrush}"
-                                                                       TextTrimming="CharacterEllipsis"
-                                                                       MaxWidth="126"
-                                                                       ToolTip="{Binding Name}" />
-                                                            <Border Visibility="{Binding PathExists, Converter={StaticResource InvBoolToVis}}"
-                                                                    Background="{DynamicResource WarnSoftBrush}"
-                                                                    BorderBrush="{DynamicResource WarnBorderBrush}"
-                                                                    BorderThickness="1"
-                                                                    CornerRadius="8"
-                                                                    Padding="5,1"
-                                                                    Margin="6,0,0,0"
-                                                                    ToolTip="{DynamicResource Str_InvalidPathTip}">
-                                                                <TextBlock Text="{DynamicResource Str_InvalidBadgeShort}"
-                                                                           FontSize="10.5"
-                                                                           FontWeight="SemiBold"
-                                                                           Foreground="{DynamicResource WarnBrush}" />
-                                                            </Border>
-                                                        </StackPanel>
-
-                                                        <!-- 本地路径 -->
-                                                        <TextBlock Grid.Column="2"
-                                                                   Text="{Binding Path}"
-                                                                   FontSize="12"
-                                                                   FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   VerticalAlignment="Center"
-                                                                   Margin="0,0,12,0"
-                                                                   ToolTip="{Binding Path}" />
-
-                                                        <!-- 右侧操作按钮组 -->
-                                                        <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                            <Button Style="{StaticResource IconCircleButtonStyle}"
-                                                                    Width="26" Height="26"
-                                                                    ToolTip="{DynamicResource Str_OpenInExplorerTip}"
-                                                                    Tag="{Binding}"
-                                                                    Click="OpenRepoFolderButton_Click">
-                                                                <Path Data="M 2 5 A 1.5 1.5 0 0 1 3.5 3.5 H 7 L 8.5 5 H 13.5 A 1.5 1.5 0 0 1 15 6.5 V 12 A 1.5 1.5 0 0 1 13.5 13.5 H 3.5 A 1.5 1.5 0 0 1 2 12 Z"
-                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                                                      StrokeThickness="1.4"
-                                                                      Width="13" Height="13" Stretch="Uniform" />
-                                                            </Button>
-                                                            <Button Style="{StaticResource IconCircleButtonStyle}"
-                                                                    Width="24" Height="26"
-                                                                    ToolTip="{DynamicResource Str_MoveUpTip}"
-                                                                    Tag="{Binding}"
-                                                                    Click="MoveUpButton_Click">
-                                                                <Path Data="M 3 9 L 7 5 L 11 9"
-                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                                                      StrokeThickness="1.7"
-                                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                                                      Width="11" Height="11" Stretch="Uniform" />
-                                                            </Button>
-                                                            <Button Style="{StaticResource IconCircleButtonStyle}"
-                                                                    Width="24" Height="26"
-                                                                    ToolTip="{DynamicResource Str_MoveDownTip}"
-                                                                    Tag="{Binding}"
-                                                                    Margin="0,0,6,0"
-                                                                    Click="MoveDownButton_Click">
-                                                                <Path Data="M 3 5 L 7 9 L 11 5"
-                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                                                      StrokeThickness="1.7"
-                                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                                                      Width="11" Height="11" Stretch="Uniform" />
-                                                            </Button>
-                                                            <Button Content="{DynamicResource Str_Edit}"
-                                                                    Style="{StaticResource CompactSoftPillButtonStyle}"
-                                                                    Margin="0,0,5,0"
-                                                                    Tag="{Binding}"
-                                                                    Click="EditRepoButton_Click" />
-                                                            <Button Content="{DynamicResource Str_Delete}"
-                                                                    Style="{StaticResource DangerOutlinePillButtonStyle}"
-                                                                    Tag="{Binding}"
-                                                                    Click="DeleteRepoButton_Click" />
-                                                        </StackPanel>
+                                                    <!-- 左侧高亮竖条 + 圆角复选框（固定 34px 宽度，高亮时不挤压文字） -->
+                                                    <Grid Grid.Column="0">
+                                                        <Border Width="3"
+                                                                Height="20"
+                                                                CornerRadius="1.5"
+                                                                HorizontalAlignment="Left"
+                                                                Margin="-6,0,0,0"
+                                                                Background="{DynamicResource AccentBrush}"
+                                                                Visibility="{Binding Item.IsHighlighted, Converter={StaticResource BoolToVis}}" />
+                                                        <CheckBox Style="{StaticResource AstrCheckboxStyle}"
+                                                                  IsChecked="{Binding Item.IsChecked, Mode=TwoWay}"
+                                                                  HorizontalAlignment="Left" />
                                                     </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
+
+                                                    <!-- 仓库显示名 + 路径失效提示 -->
+                                                    <StackPanel Grid.Column="1"
+                                                                Orientation="Horizontal"
+                                                                VerticalAlignment="Center"
+                                                                Margin="0,0,10,0">
+                                                        <TextBlock Text="{Binding Item.Name}"
+                                                                   FontSize="13.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   MaxWidth="126"
+                                                                   ToolTip="{Binding Item.Name}" />
+                                                        <Border Visibility="{Binding Item.PathExists, Converter={StaticResource InvBoolToVis}}"
+                                                                Background="{DynamicResource WarnSoftBrush}"
+                                                                BorderBrush="{DynamicResource WarnBorderBrush}"
+                                                                BorderThickness="1"
+                                                                CornerRadius="8"
+                                                                Padding="5,1"
+                                                                Margin="6,0,0,0"
+                                                                ToolTip="{DynamicResource Str_InvalidPathTip}">
+                                                            <TextBlock Text="{DynamicResource Str_InvalidBadgeShort}"
+                                                                       FontSize="10.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource WarnBrush}" />
+                                                        </Border>
+                                                    </StackPanel>
+
+                                                    <!-- 本地路径 -->
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="{Binding Item.Path}"
+                                                               FontSize="12"
+                                                               FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center"
+                                                               Margin="0,0,12,0"
+                                                               ToolTip="{Binding Item.Path}" />
+
+                                                    <!-- 右侧操作按钮组 -->
+                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <Button Style="{StaticResource IconCircleButtonStyle}"
+                                                                Width="26" Height="26"
+                                                                ToolTip="{DynamicResource Str_OpenInExplorerTip}"
+                                                                Tag="{Binding Item}"
+                                                                Click="OpenRepoFolderButton_Click">
+                                                            <Path Data="M 2 5 A 1.5 1.5 0 0 1 3.5 3.5 H 7 L 8.5 5 H 13.5 A 1.5 1.5 0 0 1 15 6.5 V 12 A 1.5 1.5 0 0 1 13.5 13.5 H 3.5 A 1.5 1.5 0 0 1 2 12 Z"
+                                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                  StrokeThickness="1.4"
+                                                                  Width="13" Height="13" Stretch="Uniform" />
+                                                        </Button>
+                                                        <Button Style="{StaticResource IconCircleButtonStyle}"
+                                                                Width="24" Height="26"
+                                                                ToolTip="{DynamicResource Str_MoveUpTip}"
+                                                                Tag="{Binding Item}"
+                                                                Click="MoveUpButton_Click">
+                                                            <Path Data="M 3 9 L 7 5 L 11 9"
+                                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                  StrokeThickness="1.7"
+                                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                                  Width="11" Height="11" Stretch="Uniform" />
+                                                        </Button>
+                                                        <Button Style="{StaticResource IconCircleButtonStyle}"
+                                                                Width="24" Height="26"
+                                                                ToolTip="{DynamicResource Str_MoveDownTip}"
+                                                                Tag="{Binding Item}"
+                                                                Margin="0,0,6,0"
+                                                                Click="MoveDownButton_Click">
+                                                            <Path Data="M 3 5 L 7 9 L 11 5"
+                                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                  StrokeThickness="1.7"
+                                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                                  Width="11" Height="11" Stretch="Uniform" />
+                                                        </Button>
+                                                        <Button Content="{DynamicResource Str_Edit}"
+                                                                Style="{StaticResource CompactSoftPillButtonStyle}"
+                                                                Margin="0,0,5,0"
+                                                                Tag="{Binding Item}"
+                                                                Click="EditRepoButton_Click" />
+                                                        <Button Content="{DynamicResource Str_Delete}"
+                                                                Style="{StaticResource DangerOutlinePillButtonStyle}"
+                                                                Tag="{Binding Item}"
+                                                                Click="DeleteRepoButton_Click" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </Grid>
                         </Border>
 
@@ -933,7 +952,7 @@
                                           HorizontalScrollBarVisibility="Disabled"
                                           SizeChanged="CardsScrollViewer_SizeChanged"
                                           Padding="0,0,2,0">
-                                <ItemsControl x:Name="CardsItemsHost" ItemsSource="{Binding VisibleRepositories}">
+                                <ItemsControl x:Name="CardsItemsHost" ItemsSource="{Binding CardRows}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <WrapPanel Orientation="Horizontal" />
@@ -942,7 +961,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border x:Name="CardBorder"
-                                                    Tag="{Binding}"
+                                                    Tag="{Binding Item}"
                                                     Width="{Binding DataContext.CardItemWidth, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     Height="134"
                                                     CornerRadius="16"
@@ -953,12 +972,12 @@
                                                 <Border.Style>
                                                     <Style TargetType="Border">
                                                         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
                                                         <Style.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrushStrong}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}" />
                                                             </Trigger>
-                                                            <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                            <DataTrigger Binding="{Binding Item.IsHighlighted}" Value="True">
                                                                 <Setter Property="Background" Value="{DynamicResource AccentHighlightBgBrush}" />
                                                                 <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                                             </DataTrigger>
@@ -989,25 +1008,25 @@
                                                     <DockPanel Grid.Row="0">
                                                         <CheckBox DockPanel.Dock="Right"
                                                                   Style="{StaticResource AstrSwitchStyle}"
-                                                                  IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                                  IsChecked="{Binding Item.IsChecked, Mode=TwoWay}"
                                                                   Margin="8,0,0,0" />
-                                                        <TextBlock Text="{Binding Name}"
+                                                        <TextBlock Text="{Binding Item.Name}"
                                                                    FontSize="15"
                                                                    FontWeight="Bold"
                                                                    Foreground="{DynamicResource TextPrimaryBrush}"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    VerticalAlignment="Center"
-                                                                   ToolTip="{Binding Name}" />
+                                                                   ToolTip="{Binding Item.Name}" />
                                                     </DockPanel>
 
                                                     <StackPanel Grid.Row="1" Margin="0,6,0,0">
-                                                        <TextBlock Text="{Binding Path}"
+                                                        <TextBlock Text="{Binding Item.Path}"
                                                                    FontSize="11.5"
                                                                    FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
                                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                                    TextTrimming="CharacterEllipsis"
-                                                                   ToolTip="{Binding Path}" />
-                                                        <Border Visibility="{Binding PathExists, Converter={StaticResource InvBoolToVis}}"
+                                                                   ToolTip="{Binding Item.Path}" />
+                                                        <Border Visibility="{Binding Item.PathExists, Converter={StaticResource InvBoolToVis}}"
                                                                 HorizontalAlignment="Left"
                                                                 Background="{DynamicResource WarnSoftBrush}"
                                                                 BorderBrush="{DynamicResource WarnBorderBrush}"
@@ -1027,7 +1046,7 @@
                                                             <Button Style="{StaticResource IconCircleButtonStyle}"
                                                                     Width="24" Height="24"
                                                                     ToolTip="{DynamicResource Str_OpenInExplorerTip}"
-                                                                    Tag="{Binding}"
+                                                                    Tag="{Binding Item}"
                                                                     Click="OpenRepoFolderButton_Click">
                                                                 <Path Data="M 2 5 A 1.5 1.5 0 0 1 3.5 3.5 H 7 L 8.5 5 H 13.5 A 1.5 1.5 0 0 1 15 6.5 V 12 A 1.5 1.5 0 0 1 13.5 13.5 H 3.5 A 1.5 1.5 0 0 1 2 12 Z"
                                                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1037,7 +1056,7 @@
                                                             <Button Style="{StaticResource IconCircleButtonStyle}"
                                                                     Width="22" Height="24"
                                                                     ToolTip="{DynamicResource Str_MovePrevTip}"
-                                                                    Tag="{Binding}"
+                                                                    Tag="{Binding Item}"
                                                                     Click="MoveUpButton_Click">
                                                                 <Path Data="M 3 9 L 7 5 L 11 9"
                                                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1048,7 +1067,7 @@
                                                             <Button Style="{StaticResource IconCircleButtonStyle}"
                                                                     Width="22" Height="24"
                                                                     ToolTip="{DynamicResource Str_MoveNextTip}"
-                                                                    Tag="{Binding}"
+                                                                    Tag="{Binding Item}"
                                                                     Click="MoveDownButton_Click">
                                                                 <Path Data="M 3 5 L 7 9 L 11 5"
                                                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1062,11 +1081,11 @@
                                                             <Button Content="{DynamicResource Str_Delete}"
                                                                     Style="{StaticResource DangerOutlinePillButtonStyle}"
                                                                     Margin="0,0,6,0"
-                                                                    Tag="{Binding}"
+                                                                    Tag="{Binding Item}"
                                                                     Click="DeleteRepoButton_Click" />
                                                             <Button Content="{DynamicResource Str_Edit}"
                                                                     Style="{StaticResource CompactSoftPillButtonStyle}"
-                                                                    Tag="{Binding}"
+                                                                    Tag="{Binding Item}"
                                                                     Click="EditRepoButton_Click" />
                                                         </StackPanel>
                                                     </DockPanel>
@@ -1091,7 +1110,7 @@
                         <Border x:Name="TreeContainerBorder"
                                 Visibility="{Binding ShowTreeView, Converter={StaticResource BoolToVis}}"
                                 Background="{DynamicResource SurfaceBrush}"
-                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
                                 ClipToBounds="True">
@@ -1104,7 +1123,7 @@
                                 <!-- 树状视图顶部栏：提示 + 全部展开/全部折叠 -->
                                 <Border Grid.Row="0"
                                         Background="{DynamicResource SurfaceMutedBrush}"
-                                        BorderBrush="{StaticResource BorderBrushSoft}"
+                                        BorderBrush="{DynamicResource BorderBrushSoft}"
                                         BorderThickness="0,0,0,1"
                                         Padding="14,7">
                                     <DockPanel>
@@ -1135,20 +1154,40 @@
                                     </DockPanel>
                                 </Border>
 
-                                <!-- 扁平化层次树列表 -->
-                                <ScrollViewer x:Name="TreeScrollViewer"
+                                <!-- 扁平化层次树列表（启用容器回收虚拟化 + 平滑像素滚动） -->
+                                <ItemsControl x:Name="TreeItemsHost"
                                               Grid.Row="1"
+                                              ItemsSource="{Binding VisibleTreeRows}"
+                                              VirtualizingPanel.IsVirtualizing="True"
+                                              VirtualizingPanel.VirtualizationMode="Recycling"
+                                              VirtualizingPanel.ScrollUnit="Pixel"
+                                              ScrollViewer.CanContentScroll="True"
                                               Focusable="False"
                                               FocusVisualStyle="{x:Null}"
-                                              VerticalScrollBarVisibility="Auto"
-                                              HorizontalScrollBarVisibility="Disabled"
-                                              Padding="8"
                                               Background="Transparent"
                                               PreviewMouseLeftButtonDown="TreeArea_PreviewMouseLeftButtonDown"
                                               PreviewMouseMove="TreeArea_PreviewMouseMove"
                                               PreviewMouseLeftButtonUp="TreeArea_PreviewMouseLeftButtonUp">
-                                    <ItemsControl x:Name="TreeItemsHost" ItemsSource="{Binding VisibleTreeRows}">
-                                        <ItemsControl.ItemTemplate>
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer x:Name="TreeScrollViewer"
+                                                          Focusable="False"
+                                                          FocusVisualStyle="{x:Null}"
+                                                          VerticalScrollBarVisibility="Auto"
+                                                          HorizontalScrollBarVisibility="Disabled"
+                                                          CanContentScroll="True"
+                                                          Padding="8"
+                                                          Background="Transparent">
+                                                <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid Margin="0,0,0,3">
                                                     <!-- 情况 1：文件夹分组行 -->
@@ -1173,7 +1212,7 @@
                                                         <DockPanel>
                                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                                 <Border Background="{DynamicResource SurfaceBrush}"
-                                                                        BorderBrush="{StaticResource BorderBrushSoft}"
+                                                                        BorderBrush="{DynamicResource BorderBrushSoft}"
                                                                         BorderThickness="1"
                                                                         CornerRadius="9"
                                                                         Padding="7,1"
@@ -1342,7 +1381,6 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                </ScrollViewer>
                             </Grid>
                         </Border>
                     </Grid>
@@ -1411,7 +1449,7 @@
 
                     <Border Grid.Row="2"
                             Background="{DynamicResource SurfaceBrush}"
-                            BorderBrush="{StaticResource BorderBrushSoft}"
+                            BorderBrush="{DynamicResource BorderBrushSoft}"
                             BorderThickness="1,1,1,2"
                             CornerRadius="16"
                             Padding="16,14">
@@ -1461,7 +1499,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border Background="{DynamicResource SurfaceMutedBrush}"
-                                                    BorderBrush="{StaticResource BorderBrushSoft}"
+                                                    BorderBrush="{DynamicResource BorderBrushSoft}"
                                                     BorderThickness="1"
                                                     CornerRadius="12"
                                                     Padding="12,8"
@@ -1559,7 +1597,7 @@
 
                         <!-- 卡片 0：界面语言 i18n（实时无重启切换） -->
                         <Border Background="{DynamicResource SurfaceBrush}"
-                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
                                 Padding="18,14"
@@ -1637,7 +1675,7 @@
 
                         <!-- 卡片 1：主题强调色配置 -->
                         <Border Background="{DynamicResource SurfaceBrush}"
-                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
                                 Padding="18,16"
@@ -1697,7 +1735,7 @@
                                     <Border Width="26" Height="26"
                                             CornerRadius="13"
                                             Background="{DynamicResource AccentBrush}"
-                                            BorderBrush="{StaticResource BorderBrushStrong}"
+                                            BorderBrush="{DynamicResource BorderBrushStrong}"
                                             BorderThickness="1"
                                             Margin="0,0,8,0" />
                                     <TextBox Text="{Binding CustomHexInput, UpdateSourceTrigger=PropertyChanged}"
@@ -1718,7 +1756,7 @@
 
                         <!-- 卡片 2：Windows Terminal 启动策略 -->
                         <Border Background="{DynamicResource SurfaceBrush}"
-                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
                                 Padding="18,16"
@@ -1804,7 +1842,7 @@
 
                         <!-- 卡片 3：窗口关闭行为与绿色便携配置 -->
                         <Border Background="{DynamicResource SurfaceBrush}"
-                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
                                 Padding="18,16">
@@ -1837,7 +1875,7 @@
                                     </StackPanel>
                                 </DockPanel>
 
-                                <Border Height="1" Background="{StaticResource BorderBrushSoft}" Margin="0,0,0,14" />
+                                <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,0,14" />
 
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right"

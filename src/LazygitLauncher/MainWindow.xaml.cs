@@ -123,6 +123,8 @@ public partial class MainWindow : Window
             _vm.PersistWindowBounds(ActualWidth, ActualHeight);
         }
 
+        _vm.FlushPendingSaveSync();
+
         if (!_allowRealExit && _vm.CloseBehavior == CloseButtonBehavior.MinimizeToTray)
         {
             e.Cancel = true;
@@ -421,7 +423,7 @@ public partial class MainWindow : Window
         }
 
         var visible = _vm.VisibleRepositories;
-        var idx = visible.IndexOf(rowItem);
+        var idx = IndexOfId(visible, rowItem.Id);
         if (idx < 0) return;
 
         if (TryHandleModifierMultiSelect(visible, rowItem, idx))
@@ -433,7 +435,7 @@ public partial class MainWindow : Window
         _listSwipeAnchorIndex = idx;
         _lastAnchorId = rowItem.Id;
         _vm.SetHighlightedIds(new HashSet<string> { rowItem.Id });
-        ListScrollViewer.CaptureMouse();
+        ListItemsHost.CaptureMouse();
     }
 
     private void ListArea_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -443,13 +445,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        var pos = e.GetPosition(ListScrollViewer);
-        var hit = VisualTreeHelper.HitTest(ListScrollViewer, pos);
+        var pos = e.GetPosition(ListItemsHost);
+        var hit = VisualTreeHelper.HitTest(ListItemsHost, pos);
         var hovered = FindRepoItemFromSource(hit?.VisualHit);
         if (hovered is null) return;
 
         var visible = _vm.VisibleRepositories;
-        var curIdx = visible.IndexOf(hovered);
+        var curIdx = IndexOfId(visible, hovered.Id);
         if (curIdx < 0 || _listSwipeAnchorIndex < 0) return;
 
         var lo = Math.Min(_listSwipeAnchorIndex, curIdx);
@@ -468,9 +470,9 @@ public partial class MainWindow : Window
         if (!_isListSwiping) return;
         _isListSwiping = false;
         _listSwipeAnchorIndex = -1;
-        if (ListScrollViewer.IsMouseCaptured)
+        if (ListItemsHost.IsMouseCaptured)
         {
-            ListScrollViewer.ReleaseMouseCapture();
+            ListItemsHost.ReleaseMouseCapture();
         }
     }
 
@@ -508,7 +510,7 @@ public partial class MainWindow : Window
         _treeSwipeAnchorIndex = idx;
         _lastAnchorId = rowItem.Id;
         _vm.SetHighlightedIds(new HashSet<string> { rowItem.Id });
-        TreeScrollViewer.CaptureMouse();
+        TreeItemsHost.CaptureMouse();
     }
 
     private void TreeArea_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -518,8 +520,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        var pos = e.GetPosition(TreeScrollViewer);
-        var hit = VisualTreeHelper.HitTest(TreeScrollViewer, pos);
+        var pos = e.GetPosition(TreeItemsHost);
+        var hit = VisualTreeHelper.HitTest(TreeItemsHost, pos);
         var hovered = FindRepoItemFromSource(hit?.VisualHit);
         if (hovered is null) return;
 
@@ -543,9 +545,9 @@ public partial class MainWindow : Window
         if (!_isTreeSwiping) return;
         _isTreeSwiping = false;
         _treeSwipeAnchorIndex = -1;
-        if (TreeScrollViewer.IsMouseCaptured)
+        if (TreeItemsHost.IsMouseCaptured)
         {
-            TreeScrollViewer.ReleaseMouseCapture();
+            TreeItemsHost.ReleaseMouseCapture();
         }
     }
 
@@ -555,7 +557,7 @@ public partial class MainWindow : Window
             .Select(r => r.Repo!)
             .ToList();
 
-    private bool TryHandleModifierMultiSelect(IList<RepoItemViewModel> sequence, RepoItemViewModel clicked, int idx)
+    private bool TryHandleModifierMultiSelect(IReadOnlyList<RepoItemViewModel> sequence, RepoItemViewModel clicked, int idx)
     {
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
@@ -605,7 +607,7 @@ public partial class MainWindow : Window
 
         if (clickedCard is not null)
         {
-            var idx = visible.IndexOf(clickedCard);
+            var idx = IndexOfId(visible, clickedCard.Id);
             if (!TryHandleModifierMultiSelect(visible, clickedCard, idx))
             {
                 _lastAnchorId = clickedCard.Id;
@@ -765,7 +767,7 @@ public partial class MainWindow : Window
         return null;
     }
 
-    private static int IndexOfId(IList<RepoItemViewModel> list, string id)
+    private static int IndexOfId(IReadOnlyList<RepoItemViewModel> list, string id)
     {
         for (var i = 0; i < list.Count; i++)
         {

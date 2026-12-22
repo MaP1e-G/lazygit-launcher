@@ -19,8 +19,15 @@ public sealed class MainViewModel : ObservableObject
 {
     private readonly ConfigStore _configStore;
     private readonly DispatcherTimer _toastTimer;
+    private readonly DispatcherTimer _saveDebounceTimer;
     private readonly HashSet<string> _collapsedFolderKeys = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressSave;
+    private bool _hasPendingSave;
+    private bool _listViewDirty = true;
+    private bool _cardsViewDirty = true;
+    private bool _treeViewDirty = true;
+    private List<RepoItemViewModel> _orderedVisible = [];
+    private HashSet<string> _visibleIdSet = new(StringComparer.Ordinal);
 
     private NavSection _activeSection = NavSection.Repos;
     private string _language = LocalizationService.ZhCn;
@@ -62,11 +69,19 @@ public sealed class MainViewModel : ObservableObject
             IsToastVisible = false;
         };
 
+        _saveDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _saveDebounceTimer.Tick += (_, _) =>
+        {
+            _saveDebounceTimer.Stop();
+            FlushPendingSaveAsync();
+        };
+
         AccentPresets = new ObservableCollection<AccentPresetViewModel>(
             AccentPaletteGenerator.Presets.Select(p => new AccentPresetViewModel(p.Name, p.Hex)));
 
         Repositories = new ObservableCollection<RepoItemViewModel>();
-        VisibleRepositories = new ObservableCollection<RepoItemViewModel>();
+        ListRows = new ObservableCollection<RepoItemSlot>();
+        CardRows = new ObservableCollection<RepoItemSlot>();
         VisibleTreeRows = new ObservableCollection<TreeRowViewModel>();
         ScanCandidates = new ObservableCollection<ScanCandidateViewModel>();
 
@@ -77,7 +92,9 @@ public sealed class MainViewModel : ObservableObject
     public string ConfigFilePath => _configStore.ConfigFilePath;
 
     public ObservableCollection<RepoItemViewModel> Repositories { get; }
-    public ObservableCollection<RepoItemViewModel> VisibleRepositories { get; }
+    public IReadOnlyList<RepoItemViewModel> VisibleRepositories => _orderedVisible;
+    public ObservableCollection<RepoItemSlot> ListRows { get; }
+    public ObservableCollection<RepoItemSlot> CardRows { get; }
     public ObservableCollection<TreeRowViewModel> VisibleTreeRows { get; }
     public ObservableCollection<ScanCandidateViewModel> ScanCandidates { get; }
     public ObservableCollection<AccentPresetViewModel> AccentPresets { get; }
@@ -222,6 +239,7 @@ public sealed class MainViewModel : ObservableObject
             if (SetProperty(ref _viewMode, value))
             {
                 Config.ViewMode = value;
+                SyncActiveViewCollection();
                 SaveConfigSafe();
                 OnPropertyChanged(nameof(IsListView));
                 OnPropertyChanged(nameof(IsCardsView));
@@ -476,13 +494,13 @@ public sealed class MainViewModel : ObservableObject
 
     // ==================== 汇总与动态本地化文案 ====================
     public int TotalCount => Repositories.Count;
-    public int VisibleCount => VisibleRepositories.Count;
+    public int VisibleCount => _orderedVisible.Count;
     public int CheckedCount => Repositories.Count(r => r.IsChecked);
-    public int HiddenCheckedCount => Repositories.Count(r => r.IsChecked && !VisibleRepositories.Contains(r));
-    public int HighlightedVisibleCount => VisibleRepositories.Count(r => r.IsHighlighted);
+    public int HiddenCheckedCount => Repositories.Count(r => r.IsChecked && !_visibleIdSet.Contains(r.Id));
+    public int HighlightedVisibleCount => _orderedVisible.Count(r => r.IsHighlighted);
     public bool HasHighlightedVisible => HighlightedVisibleCount > 0;
     public bool HasRepositories => Repositories.Count > 0;
-    public bool HasVisibleRepositories => VisibleRepositories.Count > 0;
+    public bool HasVisibleRepositories => _orderedVisible.Count > 0;
     public bool CanLaunch => CheckedCount > 0;
 
     public string LaunchButtonText => LocalizationService.Format("Str_LaunchFmt", CheckedCount);
@@ -645,7 +663,18 @@ public sealed class MainViewModel : ObservableObject
 
         Config.SortField = _sortField;
         Config.SortDescending = _sortDescending;
-        RebuildVisibleList();
+
+        // 快速排序路径：不重新过滤、不触发冗余计数刷新，原地复用当前视图槽位
+        _orderedVisible = RepoSortService.ApplySort(
+            _orderedVisible,
+            _sortField,
+            _sortDescending,
+            r => r.Name,
+            r => r.Path);
+        _listViewDirty = true;
+        _cardsViewDirty = true;
+        _treeViewDirty = true;
+        SyncActiveViewCollection();
         SaveConfigSafe();
 
         var toastKey = (_sortField, _sortDescending) switch
@@ -968,11 +997,12 @@ public sealed class MainViewModel : ObservableObject
 
     private void RebuildTreeRows()
     {
+        _treeViewDirty = false;
         VisibleTreeRows.Clear();
-        if (VisibleRepositories.Count == 0) return;
+        if (_orderedVisible.Count == 0) return;
 
-        var vmById = VisibleRepositories.ToDictionary(v => v.Id, StringComparer.Ordinal);
-        var visibleModels = VisibleRepositories.Select(v => v.Model).ToList();
+        var vmById = _orderedVisible.ToDictionary(v => v.Id, StringComparer.Ordinal);
+        var visibleModels = _orderedVisible.Select(v => v.Model).ToList();
         var roots = RepoTreeBuilder.Build(visibleModels, _sortField, _sortDescending);
 
         static void CollectRepos(RepoTreeNode node, Dictionary<string, RepoItemViewModel> lookup, List<RepoItemViewModel> acc)
@@ -1025,6 +1055,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void RefreshTreeFolderStates()
     {
+        if (_treeViewDirty || VisibleTreeRows.Count == 0) return;
         foreach (var row in VisibleTreeRows)
         {
             if (row.IsFolder)
@@ -1248,25 +1279,85 @@ public sealed class MainViewModel : ObservableObject
         var matchedIds = SelectionService
             .Filter(Config.Repositories, _searchQuery)
             .Select(r => r.Id)
-            .ToHashSet();
+            .ToHashSet(StringComparer.Ordinal);
 
+        _visibleIdSet = matchedIds;
         var filteredVms = Repositories.Where(r => matchedIds.Contains(r.Id));
-        var orderedVms = RepoSortService.ApplySort(
+        _orderedVisible = RepoSortService.ApplySort(
             filteredVms,
             _sortField,
             _sortDescending,
             r => r.Name,
             r => r.Path);
 
-        VisibleRepositories.Clear();
-        foreach (var item in orderedVms)
-        {
-            VisibleRepositories.Add(item);
-        }
+        _listViewDirty = true;
+        _cardsViewDirty = true;
+        _treeViewDirty = true;
 
-        RebuildTreeRows();
+        SyncActiveViewCollection();
         NotifyCounts();
         NotifyHighlightProperties();
+    }
+
+    /// <summary>
+    /// 仅同步当前激活的视图集合（隐藏视图推迟至切换时惰性同步），并原地复用槽位避免控件树销毁重建。
+    /// </summary>
+    private void SyncActiveViewCollection()
+    {
+        switch (_viewMode)
+        {
+            case RepoViewMode.List:
+                if (_listViewDirty)
+                {
+                    SyncSlots(ListRows, _orderedVisible);
+                    _listViewDirty = false;
+                }
+                break;
+
+            case RepoViewMode.Cards:
+                if (_cardsViewDirty)
+                {
+                    SyncSlots(CardRows, _orderedVisible);
+                    _cardsViewDirty = false;
+                }
+                break;
+
+            case RepoViewMode.Tree:
+                if (_treeViewDirty)
+                {
+                    RebuildTreeRows();
+                }
+                break;
+        }
+    }
+
+    private static void SyncSlots(ObservableCollection<RepoItemSlot> slots, IReadOnlyList<RepoItemViewModel> ordered)
+    {
+        var targetCount = ordered.Count;
+        var common = Math.Min(slots.Count, targetCount);
+
+        for (var i = 0; i < common; i++)
+        {
+            if (!ReferenceEquals(slots[i].Item, ordered[i]))
+            {
+                slots[i].Item = ordered[i];
+            }
+        }
+
+        if (targetCount > slots.Count)
+        {
+            for (var i = slots.Count; i < targetCount; i++)
+            {
+                slots.Add(new RepoItemSlot(ordered[i]));
+            }
+        }
+        else if (targetCount < slots.Count)
+        {
+            for (var i = slots.Count - 1; i >= targetCount; i--)
+            {
+                slots.RemoveAt(i);
+            }
+        }
     }
 
     private void NotifySortProperties()
@@ -1296,16 +1387,56 @@ public sealed class MainViewModel : ObservableObject
         CheckedCountChanged?.Invoke(CheckedCount);
     }
 
-    private void SaveConfigSafe()
+    public void FlushPendingSaveSync()
     {
-        if (_suppressSave) return;
+        _saveDebounceTimer.Stop();
+        if (!_hasPendingSave) return;
+        _hasPendingSave = false;
+
         try
         {
             _configStore.Save(Config);
         }
+        catch
+        {
+            // Ignore write error on shutdown
+        }
+    }
+
+    private void FlushPendingSaveAsync()
+    {
+        if (!_hasPendingSave) return;
+        _hasPendingSave = false;
+
+        string json;
+        try
+        {
+            json = _configStore.SerializeSnapshot(Config);
+        }
         catch (Exception ex)
         {
             ShowToast(LocalizationService.Format("Str_ToastSaveConfigErrFmt", ex.Message), isWarning: true);
+            return;
         }
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                _configStore.SaveSerialized(json);
+            }
+            catch
+            {
+                // Best-effort background save
+            }
+        });
+    }
+
+    private void SaveConfigSafe()
+    {
+        if (_suppressSave) return;
+        _hasPendingSave = true;
+        _saveDebounceTimer.Stop();
+        _saveDebounceTimer.Start();
     }
 }

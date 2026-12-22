@@ -16,6 +16,8 @@ public sealed class ConfigStore
         Converters = { new JsonStringEnumConverter() }
     };
 
+    private readonly object _writeLock = new();
+
     public string ConfigFilePath { get; }
 
     public ConfigStore(string configFilePath)
@@ -47,20 +49,32 @@ public sealed class ConfigStore
         }
     }
 
-    public void Save(AppConfig config)
+    public string SerializeSnapshot(AppConfig config)
     {
         Sanitize(config);
+        return JsonSerializer.Serialize(config, JsonOptions);
+    }
 
-        var dir = Path.GetDirectoryName(ConfigFilePath);
-        if (!string.IsNullOrEmpty(dir))
+    public void SaveSerialized(string json)
+    {
+        lock (_writeLock)
         {
-            Directory.CreateDirectory(dir);
-        }
+            var dir = Path.GetDirectoryName(ConfigFilePath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
 
-        var json = JsonSerializer.Serialize(config, JsonOptions);
-        var tempPath = ConfigFilePath + ".tmp";
-        File.WriteAllText(tempPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        File.Move(tempPath, ConfigFilePath, overwrite: true);
+            var tempPath = ConfigFilePath + ".tmp";
+            File.WriteAllText(tempPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.Move(tempPath, ConfigFilePath, overwrite: true);
+        }
+    }
+
+    public void Save(AppConfig config)
+    {
+        var json = SerializeSnapshot(config);
+        SaveSerialized(json);
     }
 
     private static void Sanitize(AppConfig config)

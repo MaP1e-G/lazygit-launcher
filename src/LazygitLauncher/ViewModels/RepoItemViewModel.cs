@@ -141,3 +141,22 @@ public sealed class AccentPresetViewModel : ObservableObject
         set => SetProperty(ref _isSelected, value);
     }
 }
+
+/// <summary>
+/// 列表/卡片复用槽位：排序或筛选时原地切换 Item 引用，避免 WPF 销毁并重建整棵行/卡片控件树。
+/// </summary>
+public sealed class RepoItemSlot : ObservableObject
+{
+    private RepoItemViewModel _item;
+
+    public RepoItemSlot(RepoItemViewModel item)
+    {
+        _item = item;
+    }
+
+    public RepoItemViewModel Item
+    {
+        get => _item;
+        set => SetProperty(ref _item, value);
+    }
+}
