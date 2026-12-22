@@ -65,7 +65,7 @@
                                Foreground="{DynamicResource TextPrimaryBrush}"
                                VerticalAlignment="Center"
                                Margin="10,0,0,0" />
-                    <TextBlock Text="v1.2"
+                    <TextBlock Text="v1.3"
                                FontSize="11.5"
                                FontFamily="Cascadia Mono, Consolas"
                                Foreground="{DynamicResource TextMutedBrush}"
@@ -1840,13 +1840,41 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 卡片 3：窗口关闭行为与绿色便携配置 -->
+                        <!-- 卡片 3：交互行为、窗口关闭行为与绿色便携配置 -->
                         <Border Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1,1,1,2"
                                 CornerRadius="16"
                                 Padding="18,16">
                             <StackPanel>
+                                <!-- 双击仓库行为（下拉框，方便后续继续扩展其他行为） -->
+                                <DockPanel Margin="0,0,0,14">
+                                    <ComboBox DockPanel.Dock="Right"
+                                              Style="{StaticResource AstrComboBoxStyle}"
+                                              ItemsSource="{Binding DoubleClickOptions}"
+                                              SelectedValue="{Binding DoubleClickBehavior, Mode=TwoWay}"
+                                              SelectedValuePath="Value"
+                                              VerticalAlignment="Center">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource Str_DoubleClickActionTitle}"
+                                                   FontSize="13.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{DynamicResource Str_DoubleClickActionSub}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,0,14" />
+
                                 <DockPanel Margin="0,0,0,14">
                                     <Border DockPanel.Dock="Right"
                                             Background="{DynamicResource SegmentTrackBrush}"

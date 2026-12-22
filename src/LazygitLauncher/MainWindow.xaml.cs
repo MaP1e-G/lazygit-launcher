@@ -422,6 +422,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (e.ClickCount == 2 && _vm.HandleRepoDoubleClick(rowItem))
+        {
+            e.Handled = true;
+            return;
+        }
+
         var visible = _vm.VisibleRepositories;
         var idx = IndexOfId(visible, rowItem.Id);
         if (idx < 0) return;
@@ -494,6 +500,12 @@ public partial class MainWindow : Window
         if (rowItem is null)
         {
             _vm.ClearHighlights();
+            return;
+        }
+
+        if (e.ClickCount == 2 && _vm.HandleRepoDoubleClick(rowItem))
+        {
+            e.Handled = true;
             return;
         }
 
@@ -597,11 +609,17 @@ public partial class MainWindow : Window
             return;
         }
 
+        var clickedCard = FindRepoItemFromSource(e.OriginalSource as DependencyObject);
+        if (e.ClickCount == 2 && clickedCard is not null && _vm.HandleRepoDoubleClick(clickedCard))
+        {
+            e.Handled = true;
+            return;
+        }
+
         _isCardMarqueeActive = true;
         _cardMarqueeMoved = false;
         _cardMarqueeStart = e.GetPosition(CardsStage);
 
-        var clickedCard = FindRepoItemFromSource(e.OriginalSource as DependencyObject);
         var visible = _vm.VisibleRepositories;
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
 

@@ -2,7 +2,7 @@ namespace LazygitLauncher.Core.Models;
 
 public sealed class AppConfig
 {
-    public int SchemaVersion { get; set; } = 3;
+    public int SchemaVersion { get; set; } = 4;
     public string Language { get; set; } = "zh-CN";
     public AppThemeMode ThemeMode { get; set; } = AppThemeMode.Light;
     public string AccentColorHex { get; set; } = "#2D8CF0";
@@ -11,6 +11,7 @@ public sealed class AppConfig
     public string LazygitCommand { get; set; } = "lazygit";
     public string TabTitleTemplate { get; set; } = "{name} - Lazygit";
     public CloseButtonBehavior CloseBehavior { get; set; } = CloseButtonBehavior.MinimizeToTray;
+    public RepoDoubleClickBehavior DoubleClickBehavior { get; set; } = RepoDoubleClickBehavior.None;
     public RepoViewMode ViewMode { get; set; } = RepoViewMode.List;
     public RepoSortField SortField { get; set; } = RepoSortField.Manual;
     public bool SortDescending { get; set; }

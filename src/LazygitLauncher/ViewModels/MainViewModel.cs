@@ -40,6 +40,7 @@ public sealed class MainViewModel : ObservableObject
     private bool _sortDescending;
     private LaunchWindowMode _launchMode;
     private CloseButtonBehavior _closeBehavior;
+    private RepoDoubleClickBehavior _doubleClickBehavior;
     private string _accentColorHex = AccentPaletteGenerator.DefaultAccentHex;
     private string _customHexInput = AccentPaletteGenerator.DefaultAccentHex;
     private string _dedicatedWindowName = "lazygit-launcher";
@@ -79,6 +80,12 @@ public sealed class MainViewModel : ObservableObject
         AccentPresets = new ObservableCollection<AccentPresetViewModel>(
             AccentPaletteGenerator.Presets.Select(p => new AccentPresetViewModel(p.Name, p.Hex)));
 
+        DoubleClickOptions = new ObservableCollection<DoubleClickOptionViewModel>
+        {
+            new(RepoDoubleClickBehavior.None, string.Empty),
+            new(RepoDoubleClickBehavior.LaunchRepo, string.Empty)
+        };
+
         Repositories = new ObservableCollection<RepoItemViewModel>();
         ListRows = new ObservableCollection<RepoItemSlot>();
         CardRows = new ObservableCollection<RepoItemSlot>();
@@ -98,6 +105,7 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<TreeRowViewModel> VisibleTreeRows { get; }
     public ObservableCollection<ScanCandidateViewModel> ScanCandidates { get; }
     public ObservableCollection<AccentPresetViewModel> AccentPresets { get; }
+    public ObservableCollection<DoubleClickOptionViewModel> DoubleClickOptions { get; }
 
     public event Action<int>? CheckedCountChanged;
     public event Action<bool>? SidebarCollapsedChanged;
@@ -375,6 +383,19 @@ public sealed class MainViewModel : ObservableObject
         ? LocalizationService.Get("Str_CloseTipTray", "Close (Minimize to tray)")
         : LocalizationService.Get("Str_CloseTipExit", "Close (Exit)");
 
+    public RepoDoubleClickBehavior DoubleClickBehavior
+    {
+        get => _doubleClickBehavior;
+        set
+        {
+            if (SetProperty(ref _doubleClickBehavior, value))
+            {
+                Config.DoubleClickBehavior = value;
+                SaveConfigSafe();
+            }
+        }
+    }
+
     // ==================== 强调色与杂项配置 ====================
     public string AccentColorHex
     {
@@ -536,6 +557,7 @@ public sealed class MainViewModel : ObservableObject
             _sortDescending = Config.SortDescending;
             _launchMode = Config.LaunchMode;
             _closeBehavior = Config.CloseBehavior;
+            _doubleClickBehavior = Config.DoubleClickBehavior;
             _dedicatedWindowName = Config.DedicatedWindowName;
             _lazygitCommand = Config.LazygitCommand;
             _tabTitleTemplate = Config.TabTitleTemplate;
@@ -569,6 +591,15 @@ public sealed class MainViewModel : ObservableObject
         foreach (var preset in AccentPresets)
         {
             preset.Name = LocalizationService.GetPresetColorLabel(preset.Hex);
+        }
+
+        foreach (var option in DoubleClickOptions)
+        {
+            option.Label = option.Value switch
+            {
+                RepoDoubleClickBehavior.LaunchRepo => LocalizationService.Get("Str_DoubleClickLaunch", "Launch Lazygit immediately"),
+                _ => LocalizationService.Get("Str_DoubleClickNone", "No action")
+            };
         }
 
         if (!_hasScanResult && !IsScanning)
@@ -1184,6 +1215,37 @@ public sealed class MainViewModel : ObservableObject
         };
 
         ShowToast(LocalizationService.Format("Str_ToastLaunchOkFmt", modeDesc, result.LaunchedCount, missingTip));
+    }
+
+    public bool HandleRepoDoubleClick(RepoItemViewModel item)
+    {
+        switch (_doubleClickBehavior)
+        {
+            case RepoDoubleClickBehavior.LaunchRepo:
+                LaunchSingleRepo(item);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public void LaunchSingleRepo(RepoItemViewModel item)
+    {
+        item.RefreshPathExists();
+        var result = TerminalLauncherService.Launch([item.Model], Config);
+        if (!result.Succeeded)
+        {
+            ShowToast(result.ErrorMessage ?? "Launch failed", isWarning: true);
+            return;
+        }
+
+        var modeDesc = LaunchMode switch
+        {
+            LaunchWindowMode.NewWindow => LocalizationService.Get("Str_ModeDescNew"),
+            LaunchWindowMode.ActiveWindow => LocalizationService.Get("Str_ModeDescActive"),
+            _ => LocalizationService.Format("Str_ModeDescDedicatedFmt", Config.DedicatedWindowName)
+        };
+        ShowToast(LocalizationService.Format("Str_ToastLaunchSingleOkFmt", modeDesc, item.Name));
     }
 
     public void OpenRepoFolderInExplorer(RepoItemViewModel item)

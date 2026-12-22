@@ -126,6 +126,10 @@
     <sys:String x:Key="Str_CloseExitShort">直接退出</sys:String>
     <sys:String x:Key="Str_CloseTipTray">关闭（当前配置：最小化缩入托盘）</sys:String>
     <sys:String x:Key="Str_CloseTipExit">关闭（当前配置：直接退出）</sys:String>
+    <sys:String x:Key="Str_DoubleClickActionTitle">双击仓库行为</sys:String>
+    <sys:String x:Key="Str_DoubleClickActionSub">在列表、卡片或树状视图中双击某条仓库时触发的动作</sys:String>
+    <sys:String x:Key="Str_DoubleClickNone">无动作</sys:String>
+    <sys:String x:Key="Str_DoubleClickLaunch">双击即启动 Lazygit</sys:String>
     <sys:String x:Key="Str_PortableConfigTitle">绿色便携配置文件路径</sys:String>
     <sys:String x:Key="Str_OpenConfigDir">打开所在目录</sys:String>
 
@@ -179,6 +183,7 @@
     <sys:String x:Key="Str_ToastLaunchAllMissingFmt">已勾选的 {0} 个仓库路径均不存在，请检查路径。</sys:String>
     <sys:String x:Key="Str_ToastLaunchErrorFmt">无法拉起 Windows Terminal (wt.exe)：{0}</sys:String>
     <sys:String x:Key="Str_ToastLaunchOkFmt">已在{0}拉起 {1} 个 Lazygit 标签页{2}</sys:String>
+    <sys:String x:Key="Str_ToastLaunchSingleOkFmt">已在{0}拉起「{1}」</sys:String>
     <sys:String x:Key="Str_ToastLaunchSkippedFmt">（已跳过 {0} 个失效路径）</sys:String>
     <sys:String x:Key="Str_ModeDescNew">新终端窗口</sys:String>
     <sys:String x:Key="Str_ModeDescActive">当前活跃窗口</sys:String>

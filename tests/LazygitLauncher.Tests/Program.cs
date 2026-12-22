@@ -239,6 +239,7 @@ RunTest("ConfigStore.SaveLoadAndCorruptRecovery", () =>
             AccentColorHex = "#10B981",
             LaunchMode = LaunchWindowMode.NewWindow,
             CloseBehavior = CloseButtonBehavior.Exit,
+            DoubleClickBehavior = RepoDoubleClickBehavior.LaunchRepo,
             SidebarCollapsed = true,
             ViewMode = RepoViewMode.Tree,
             SortField = RepoSortField.Path,
@@ -260,6 +261,7 @@ RunTest("ConfigStore.SaveLoadAndCorruptRecovery", () =>
         AssertEqual("#10B981", loaded.AccentColorHex);
         AssertEqual(LaunchWindowMode.NewWindow, loaded.LaunchMode);
         AssertEqual(CloseButtonBehavior.Exit, loaded.CloseBehavior);
+        AssertEqual(RepoDoubleClickBehavior.LaunchRepo, loaded.DoubleClickBehavior);
         AssertEqual(true, loaded.SidebarCollapsed);
         AssertEqual(RepoViewMode.Tree, loaded.ViewMode);
         AssertEqual(RepoSortField.Path, loaded.SortField);

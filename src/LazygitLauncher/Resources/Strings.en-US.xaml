@@ -126,6 +126,10 @@
     <sys:String x:Key="Str_CloseExitShort">Exit</sys:String>
     <sys:String x:Key="Str_CloseTipTray">Close (Minimize to system tray)</sys:String>
     <sys:String x:Key="Str_CloseTipExit">Close (Exit application)</sys:String>
+    <sys:String x:Key="Str_DoubleClickActionTitle">Repository Double-Click Action</sys:String>
+    <sys:String x:Key="Str_DoubleClickActionSub">Action triggered when double-clicking a repository in List, Cards, or Tree view</sys:String>
+    <sys:String x:Key="Str_DoubleClickNone">No action</sys:String>
+    <sys:String x:Key="Str_DoubleClickLaunch">Launch Lazygit immediately</sys:String>
     <sys:String x:Key="Str_PortableConfigTitle">Portable Config File Path</sys:String>
     <sys:String x:Key="Str_OpenConfigDir">Open Folder</sys:String>
 
@@ -179,6 +183,7 @@
     <sys:String x:Key="Str_ToastLaunchAllMissingFmt">All {0} checked repository path(s) are missing.</sys:String>
     <sys:String x:Key="Str_ToastLaunchErrorFmt">Failed to launch Windows Terminal (wt.exe): {0}</sys:String>
     <sys:String x:Key="Str_ToastLaunchOkFmt">Opened {1} Lazygit tab(s) in {0}{2}</sys:String>
+    <sys:String x:Key="Str_ToastLaunchSingleOkFmt">Opened "{1}" in {0}</sys:String>
     <sys:String x:Key="Str_ToastLaunchSkippedFmt"> (skipped {0} missing path)</sys:String>
     <sys:String x:Key="Str_ModeDescNew">a new terminal window</sys:String>
     <sys:String x:Key="Str_ModeDescActive">the active terminal window</sys:String>

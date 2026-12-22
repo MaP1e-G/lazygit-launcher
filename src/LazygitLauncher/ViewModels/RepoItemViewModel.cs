@@ -160,3 +160,22 @@ public sealed class RepoItemSlot : ObservableObject
         set => SetProperty(ref _item, value);
     }
 }
+
+public sealed class DoubleClickOptionViewModel : ObservableObject
+{
+    private string _label;
+
+    public DoubleClickOptionViewModel(RepoDoubleClickBehavior value, string label)
+    {
+        Value = value;
+        _label = label;
+    }
+
+    public RepoDoubleClickBehavior Value { get; }
+
+    public string Label
+    {
+        get => _label;
+        set => SetProperty(ref _label, value);
+    }
+}

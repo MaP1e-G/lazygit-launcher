@@ -33,3 +33,9 @@ public enum AppThemeMode
     Dark = 1,
     System = 2
 }
+
+public enum RepoDoubleClickBehavior
+{
+    None = 0,
+    LaunchRepo = 1
+}
