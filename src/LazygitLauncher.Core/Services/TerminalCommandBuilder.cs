@@ -94,8 +94,13 @@ public static class TerminalCommandBuilder
 
     private static string FormatCommandToken(string? rawCommand)
     {
-        var cmd = string.IsNullOrWhiteSpace(rawCommand) ? "lazygit" : rawCommand.Trim();
-        if (cmd.Any(c => char.IsWhiteSpace(c) || c == ';'))
+        var cmd = SanitizeControlChars(rawCommand).Trim();
+        if (string.IsNullOrWhiteSpace(cmd))
+        {
+            return "lazygit";
+        }
+
+        if (cmd.Any(c => char.IsWhiteSpace(c) || c is ';' or '"'))
         {
             return QuoteForWt(cmd.Trim('"'));
         }
@@ -103,29 +108,108 @@ public static class TerminalCommandBuilder
         return cmd;
     }
 
+    public static string SanitizeExplorerPath(string? rawPath)
+    {
+        if (string.IsNullOrEmpty(rawPath))
+        {
+            return string.Empty;
+        }
+
+        var sb = new StringBuilder(rawPath.Length);
+        foreach (var ch in rawPath)
+        {
+            if (char.IsControl(ch) || ch == '"')
+            {
+                continue;
+            }
+
+            sb.Append(ch);
+        }
+
+        return sb.ToString();
+    }
+
+    private static string SanitizeControlChars(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        var sb = new StringBuilder(value.Length);
+        var prevWasSpace = false;
+        foreach (var ch in value)
+        {
+            if (ch is '\r' or '\n')
+            {
+                if (!prevWasSpace)
+                {
+                    sb.Append(' ');
+                    prevWasSpace = true;
+                }
+            }
+            else if (!char.IsControl(ch))
+            {
+                sb.Append(ch);
+                prevWasSpace = ch == ' ';
+            }
+        }
+
+        return sb.ToString();
+    }
+
     /// <summary>
-    /// Windows Terminal 命令行参数转义：
-    /// 1) 内部双引号转义为 \"；
-    /// 2) 分号转义为 \; 防止 wt.exe 误判为子命令分隔符；
-    /// 3) 末尾反斜杠加倍，防止闭合双引号被 Windows argv 解析器吞掉（如 C:\ -> "C:\\"）。
+    /// Windows Terminal 命令行参数转义（遵循 CommandLineToArgvW 规则并转义 wt 子命令分隔符）：
+    /// 1) 过滤控制字符（\r/\n 转空格，其余控制字符移除）；
+    /// 2) 引号前的连续反斜杠按 2n+1 转义，内部双引号转义为 \"，避免 \" 破坏引号配对；
+    /// 3) 分号转义为 \; 防止 wt.exe 误判为子命令分隔符；
+    /// 4) 末尾反斜杠加倍，防止闭合双引号被 Windows argv 解析器吞掉（如 C:\ -> "C:\\"）。
     /// </summary>
     public static string QuoteForWt(string value)
     {
-        var escaped = value
-            .Replace("\"", "\\\"")
-            .Replace(";", "\\;");
+        var sanitized = SanitizeControlChars(value);
+        var sb = new StringBuilder(sanitized.Length + 8);
+        sb.Append('"');
 
-        var trailingBackslashes = 0;
-        for (var i = escaped.Length - 1; i >= 0 && escaped[i] == '\\'; i--)
+        var backslashes = 0;
+        foreach (var ch in sanitized)
         {
-            trailingBackslashes++;
+            if (ch == '\\')
+            {
+                backslashes++;
+                continue;
+            }
+
+            if (ch == '"')
+            {
+                sb.Append('\\', backslashes * 2 + 1);
+                sb.Append('"');
+                backslashes = 0;
+                continue;
+            }
+
+            if (backslashes > 0)
+            {
+                sb.Append('\\', backslashes);
+                backslashes = 0;
+            }
+
+            if (ch == ';')
+            {
+                sb.Append("\\;");
+            }
+            else
+            {
+                sb.Append(ch);
+            }
         }
 
-        if (trailingBackslashes > 0)
+        if (backslashes > 0)
         {
-            escaped += new string('\\', trailingBackslashes);
+            sb.Append('\\', backslashes * 2);
         }
 
-        return $"\"{escaped}\"";
+        sb.Append('"');
+        return sb.ToString();
     }
 }

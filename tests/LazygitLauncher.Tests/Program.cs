@@ -332,10 +332,32 @@ RunTest("RepoTreeBuilder.Build_CompactsSingleChildChainsAndBranchesCleanly", () 
 
     AssertEqual(@"D:\Projects", roots[1].Label);
     AssertEqual(2, roots[1].Children.Count);
-    AssertEqual("Client", roots[1].Children[0].Label);
-    AssertEqual("Apps", roots[1].Children[1].Label);
-    AssertEqual("billing-pkg", roots[1].Children[1].Children[0].Label);
-    AssertEqual("core-lib", roots[1].Children[1].Children[1].Label);
+    AssertEqual("Apps", roots[1].Children[0].Label);
+    AssertEqual("Client", roots[1].Children[1].Label);
+    AssertEqual("billing-pkg", roots[1].Children[0].Children[0].Label);
+    AssertEqual("core-lib", roots[1].Children[0].Children[1].Label);
+});
+
+// 11. TerminalCommandBuilder 安全转义：控制字符、\" 反斜杠倍增、分号与引号命令注入防护、explorer 路径清理
+RunTest("TerminalCommandBuilder.SecurityEscaping_HandlesBackslashQuoteControlAndSemicolon", () =>
+{
+    AssertEqual("\"a\\\\\\\"b\"", TerminalCommandBuilder.QuoteForWt("a\\\"b"));
+    AssertEqual("\"C:\\\\\"", TerminalCommandBuilder.QuoteForWt(@"C:\"));
+    AssertEqual("\"line1 line2\"", TerminalCommandBuilder.QuoteForWt("line1\r\n\0line2"));
+    AssertEqual("\"Proj\\;A\"", TerminalCommandBuilder.QuoteForWt("Proj;A"));
+
+    var config = new AppConfig
+    {
+        LaunchMode = LaunchWindowMode.NewWindow,
+        LazygitCommand = "lazygit;calc"
+    };
+    var plan = TerminalCommandBuilder.BuildPlan(
+        [new RepoEntry { Name = "Demo", Path = @"D:\Demo" }],
+        config,
+        _ => true);
+    AssertTrue(plan.Arguments.EndsWith("\"lazygit\\;calc\""), $"Command semicolon not escaped: {plan.Arguments}");
+
+    AssertEqual(@"D:\Projects\Demo", TerminalCommandBuilder.SanitizeExplorerPath("D:\\Projects\\\"Demo\r\n\0"));
 });
 
 Console.WriteLine($"--- Result: {passed} passed, {failed} failed ---");

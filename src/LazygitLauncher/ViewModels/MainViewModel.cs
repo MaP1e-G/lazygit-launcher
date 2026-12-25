@@ -1262,18 +1262,20 @@ public sealed class MainViewModel : ObservableObject
 
     public void OpenDirectoryPathInExplorer(string folderPath)
     {
-        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        var normalized = PathNormalizer.Normalize(folderPath);
+        if (string.IsNullOrWhiteSpace(normalized) || !Directory.Exists(normalized))
         {
             ShowToast(LocalizationService.Format("Str_ToastDirMissingFmt", folderPath), isWarning: true);
             return;
         }
 
+        var safePath = TerminalCommandBuilder.SanitizeExplorerPath(normalized);
         try
         {
             Process.Start(new ProcessStartInfo
             {
                 FileName = "explorer.exe",
-                Arguments = $"\"{folderPath}\"",
+                Arguments = $"\"{safePath}\"",
                 UseShellExecute = true
             });
         }
@@ -1288,10 +1290,12 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             var dir = Path.GetDirectoryName(ConfigFilePath) ?? AppContext.BaseDirectory;
+            var safeFile = TerminalCommandBuilder.SanitizeExplorerPath(ConfigFilePath);
+            var safeDir = TerminalCommandBuilder.SanitizeExplorerPath(dir);
             Process.Start(new ProcessStartInfo
             {
                 FileName = "explorer.exe",
-                Arguments = File.Exists(ConfigFilePath) ? $"/select,\"{ConfigFilePath}\"" : $"\"{dir}\"",
+                Arguments = File.Exists(ConfigFilePath) ? $"/select,\"{safeFile}\"" : $"\"{safeDir}\"",
                 UseShellExecute = true
             });
         }
