@@ -2,6 +2,16 @@
 
 一款基于 **.NET 10 (WPF)** 构建的轻量、现代、绿色便携 Windows 图形化 `lazygit` 多仓库拉起工具。
 
+## 界面预览
+
+![列表视图（浅色模式 · 拖选高亮与局部反白）](docs/screenshots/list-light.png)
+
+| 卡片视图（浅色模式） | 树状视图（深色模式） |
+| :---: | :---: |
+| ![卡片视图](docs/screenshots/cards-light.png) | ![树状视图](docs/screenshots/tree-dark.png) |
+| **导入与目录扫描（浅色模式）** | **外观与设置（深色模式 · 自定义强调色）** |
+| ![导入与目录扫描](docs/screenshots/import-scan-light.png) | ![外观与设置](docs/screenshots/settings-dark.png) |
+
 ## 核心特性
 
 - **现代圆角 UI + 深/浅色模式 + 自定义强调色**：支持 **浅色 / 深色 / 跟随系统** 实时无重启切换（顶栏提供日/夜快捷图标，同步适配 Windows 11 DWM 暗色边框）；内置 8 款精选主题色，支持自定义 HEX 色值与系统调色板，并在深/浅色底面下分别自动优化对比度。
